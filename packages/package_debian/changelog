@@ -1,3 +1,9 @@
+pcm-manager (0.1.0) unstable; urgency=medium
+
+  * Add initial boilerplate code for pcm-manager component
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 30 Sep 2021 12:29:53 +0000
+
 pcm-manager (0.0.0) unstable; urgency=medium
 
   * Initial release
