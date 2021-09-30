@@ -1,0 +1,10 @@
+Source: pcm-manager
+Section: devel
+Priority: optional
+Maintainer: Frank Vanbever <frank.vanbever_ext@softathome.com>
+
+Package: pcm-manager
+Architecture: amd64
+Depends: ${shlibs:Depends}
+Description: Upgrade persistent configuration manager
+ 

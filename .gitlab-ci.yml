@@ -1,0 +1,6 @@
+variables:
+  BUILD_DEPS: libamxc libamxp libamxd libamxo
+  BUILD_TARGET: pcm-manager
+
+include:
+  - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'

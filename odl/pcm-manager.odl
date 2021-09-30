@@ -1,0 +1,10 @@
+%config {
+    // main files
+}
+
+import "${name}.so" as "${name}";
+
+
+%define {
+    entry-point pcm-manager.pcm_main;
+}

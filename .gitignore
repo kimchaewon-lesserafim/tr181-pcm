@@ -1,0 +1,4 @@
+output/*
+compile_commands.json
+*.tar.gz
+*.deb
