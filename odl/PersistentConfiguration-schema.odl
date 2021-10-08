@@ -5,7 +5,7 @@
  */
 
 %define {
-    select PersistentConfiguration.Service {
+    select X_Prpl_PersistentConfiguration.Service {
         /**
          * List of registered Schema
          *

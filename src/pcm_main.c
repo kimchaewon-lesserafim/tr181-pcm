@@ -57,7 +57,15 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <amxc/amxc_variant.h>
 #include <debug/sahtrace.h>
+#include <amxc/amxc_lqueue.h>
+#include <amxp/amxp_signal.h>
+#include <amxd/amxd_types.h>
+#include <amxp/amxp_slot.h>
+#include <amxb/amxb.h>
+#include <amxb/amxb_be_mngr.h>
+#include <amxb/amxb_types.h>
 
 #include "pcm.h"
 #include "dm_pcm.h"
@@ -65,6 +73,7 @@
 typedef struct {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
+    amxb_bus_ctx_t* ctx;
 } pcm_t;
 
 static pcm_t pcm;
@@ -73,12 +82,47 @@ amxd_dm_t* pcm_get_dm(void) {
     return pcm.dm;
 }
 
+static int pcm_backup_restore_register_self(void) {
+    int retval = -1;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_new_key_cstring_t(&args, "name", PCM_ROOT_OBJ);
+
+    retval = amxb_call(pcm.ctx, PCM_ROOT_OBJ, "RegisterService", &args, &ret, 3);
+    if(retval != 0) {
+        SAH_TRACEZ_ERROR(ME, "Unable to register PCM for backup/restore! [%d]", retval);
+    }
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return retval;
+}
+
+
+static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser) {
+    int ret = -1;
+
+    pcm.dm = dm;
+    pcm.parser = parser;
+
+    pcm.ctx = amxb_be_who_has(PCM_ROOT_OBJ);
+    when_null(pcm.ctx, exit);
+
+    ret = pcm_backup_restore_register_self();
+
+exit:
+    return ret;
+}
+
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     switch(reason) {
     case AMXO_START:
         SAH_TRACEZ_INFO(ME, "Persistent Configuration Manager started");
-        pcm.dm = dm;
-        pcm.parser = parser;
+        pcm_init(dm, parser);
         break;
     case AMXO_STOP:
         SAH_TRACEZ_INFO(ME, "Persistent Configuration Manager stopped");

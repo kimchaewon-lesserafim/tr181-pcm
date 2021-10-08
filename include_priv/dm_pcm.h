@@ -75,7 +75,14 @@ extern "C"
 {
 #endif
 
+#define PCM_ROOT_OBJ "X_Prpl_PersistentConfiguration"
+
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
+
+amxd_status_t _RegisterService(amxd_object_t* object,
+                               amxd_function_t* func,
+                               amxc_var_t* args,
+                               amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

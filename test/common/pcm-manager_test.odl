@@ -1,0 +1,14 @@
+%config {
+    import-dirs = [
+         ".",
+         "/usr/lib/amx/modules"
+    ];
+
+    include-dirs = [
+        ".",
+        "../../odl",
+        "../../server/odl"
+    ];
+}
+
+include "../../odl/PersistentConfiguration-definition.odl";

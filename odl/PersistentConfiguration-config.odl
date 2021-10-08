@@ -5,7 +5,7 @@
  */
 
 %define {
-    select PersistentConfiguration {
+    select X_Prpl_PersistentConfiguration {
         /**
          * Persistent Configuration Manager's own configuration
          *
