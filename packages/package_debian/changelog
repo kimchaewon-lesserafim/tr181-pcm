@@ -1,3 +1,9 @@
+pcm-manager (0.2.0) unstable; urgency=medium
+
+  * Add PersistentConfiguration datamodel
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 08 Oct 2021 08:21:38 +0000
+
 pcm-manager (0.1.0) unstable; urgency=medium
 
   * Add initial boilerplate code for pcm-manager component
