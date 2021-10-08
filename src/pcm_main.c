@@ -57,6 +57,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <debug/sahtrace.h>
 
 #include "pcm.h"
 #include "dm_pcm.h"
@@ -75,10 +76,12 @@ amxd_dm_t* pcm_get_dm(void) {
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     switch(reason) {
     case AMXO_START:
+        SAH_TRACEZ_INFO(ME, "Persistent Configuration Manager started");
         pcm.dm = dm;
         pcm.parser = parser;
         break;
     case AMXO_STOP:
+        SAH_TRACEZ_INFO(ME, "Persistent Configuration Manager stopped");
         pcm.dm = NULL;
         pcm.parser = NULL;
         break;

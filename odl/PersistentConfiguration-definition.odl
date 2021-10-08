@@ -1,0 +1,94 @@
+/**
+ * Persistent Configuration Manager datamodel
+ *
+ * @version 1.0
+ */
+
+%define {
+    %persistent object PersistentConfiguration {
+      /**
+       * Global enable flag for the backup/restore service.
+       *
+       * @version 1.0
+       */
+       %persistent bool Enable = true;
+
+      /**
+       * Indicates the status of the backup/restore service.
+       * Enumeration of:
+       * - Disabled
+       * - Enabled
+       * - Error
+       *
+       * @version 1.0
+       */
+       %read-only string Status {
+           on action validate call check_enum ["Disabled", "Enabled", "Error"];
+           default "Enabled";
+       }
+
+      /**
+       * Detailed Error parameter, set to None if no error occurred.
+       *
+       * @version 1.0
+       */
+       %read-only string Error = "None";
+
+      /**
+       * Export PersistentConfigurations's own configuration.
+       *
+       * Returns: Variant hashtable with the upgrade persistent configuration data.
+       *
+       * @version 1.0
+       */
+       htable Export();
+
+      /**
+       * Import PersistentConfigurations's own configuration
+       *
+       * @version 1.0
+       */
+       void Import(%in %mandatory %strict htable config);
+
+      /**
+       * Backup all upgrade persistent configuration from the gateway.
+       *
+       * @version 1.0
+       */
+       void Backup();
+
+      /**
+       * Restore the upgrade persistent configuration.
+       *
+       * @version 1.0
+       */
+       void Restore();
+
+      /**
+       * Register a new service to the backup/restore service.
+       * Parameters:
+       * - name: unique name of the service
+       * - order: priority in which the import/export needs to be executed
+       * - importCB: callback to be used on the import of the service
+       * - exportCB: callback to be used on the export of the service
+       *
+       * @version 1.0
+       */
+       void RegisterService(%in %mandatory string name,
+                            %in uint32 order,
+                            %in string importCB = "Import",
+                            %in string exportCB = "Export");
+
+      /**
+       * Unregister a previously registered server from the backup/restore service.
+       * Parameters
+       * - name: unique name of the service
+       *
+       * @version 1.0
+       */
+       void UnregisterService(%in %mandatory string name);
+    }
+}
+
+include "PersistentConfiguration-service.odl";
+include "PersistentConfiguration-config.odl";

@@ -75,6 +75,8 @@ extern "C"
 #include <amxd/amxd_object.h>
 #include <amxo/amxo.h>
 
+#define ME "pcm"
+
 amxd_dm_t * PRIVATE pcm_get_dm(void);
 
 #ifdef __cplusplus

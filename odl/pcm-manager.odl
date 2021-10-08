@@ -1,9 +1,19 @@
 %config {
     // main files
+    dm_name = "PersistentConfiguration";
+    definition_file = "${dm_name}-definition.odl";
+
+    sahtrace = {
+        type = "stdout",
+        level = 500
+    };
+    trace-zones = { pcm = 500 };
 }
 
 import "${name}.so" as "${name}";
 
+include "${definition_file}";
+include "mod_sahtrace.odl";
 
 %define {
     entry-point pcm-manager.pcm_main;

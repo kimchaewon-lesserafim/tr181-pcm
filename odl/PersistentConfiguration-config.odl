@@ -1,0 +1,32 @@
+/**
+ * Persistent Configuration Manager Config datamodel
+ *
+ * @version 1.0
+ */
+
+%define {
+    select PersistentConfiguration {
+        /**
+         * Persistent Configuration Manager's own configuration
+         *
+         * @version 1.0
+         */
+        %persistent object Config {
+            /**
+             * Store security Related Configuration for encrypting,
+             * decrypting the user settings file.
+             *
+             * @version 1.0
+             */
+            %persistent object Security {
+                /**
+                 * Flag to determine whether the usersettings file
+                 * needs to be encrypted
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool EncryptUserFile=false;
+            }
+        }
+    }
+}

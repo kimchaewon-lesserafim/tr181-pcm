@@ -11,7 +11,7 @@ TARGET_SO = $(OBJDIR)/$(COMPONENT).so
 # source directories
 SRCDIR = .
 INCDIR_PRIV = ../include_priv
-INCDIRS = $(INCDIR_PRIV)
+INCDIRS = $(INCDIR_PUB) $(INCDIR_PRIV) $(if $(STAGINGDIR), $(STAGINGDIR)/include) $(if $(STAGINGDIR), $(STAGINGDIR)/usr/include)
 STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib) $(if $(STAGINGDIR), -L$(STAGINGDIR)/usr/lib)
 
 SOURCES = $(wildcard $(SRCDIR)/*.c)
@@ -20,10 +20,11 @@ OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 # compilation and linking flags
 CFLAGS += -Werror -Wall -Wextra \
           -Wformat=2 -Wshadow \
-          -Wwrite-strings -Wredundant-decls -Wmissing-include-dirs \
-		  -Wpedantic -Wmissing-declarations -Wno-attributes \
+          -Wwrite-strings -Wredundant-decls \
+		  -Wmissing-declarations -Wno-attributes \
 		  -Wno-format-nonliteral \
-		  -fPIC -g3 $(addprefix -I ,$(INCDIRS))
+		  -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
+		  -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL_DEFAULT=500
 
 ifeq ($(CC_NAME),g++)
     CFLAGS += -std=c++2a
@@ -32,7 +33,7 @@ else
 endif
 
 LDFLAGS += -shared -fPIC \
-           -lamxc -lamxp -lamxd -lamxo
+           -lamxc -lamxp -lamxd -lamxo -lsahtrace
 
 # targets
 all: $(TARGET_SO)

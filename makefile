@@ -8,6 +8,10 @@ PKGDIR = ./output/$(MACHINE)/pkg/
 # helper functions - used in multiple targets
 define install_to
 	$(INSTALL) -D -p -m 0644 odl/pcm-manager.odl $(1)/etc/amx/$(COMPONENT)/pcm-manager.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-definition.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
 endef
