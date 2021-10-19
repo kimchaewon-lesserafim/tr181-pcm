@@ -40,7 +40,7 @@ git clone git@gitlab.com:<USER>/tr181-pcm.git
 Add `upstream` as a remote called `upstream`:
 
 ```bash
-git remote add upstream git@gitlab.com:soft.at.home/plugins/tr181-pcm.git
+git remote add upstream git@gitlab.com:prpl-foundation/components/core/plugins/tr181-pcm.git
 ```
 
 ## For Each Contribution
