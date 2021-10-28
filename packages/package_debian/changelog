@@ -1,3 +1,9 @@
+pcm-manager (0.3.1) unstable; urgency=medium
+
+  * Add init script
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 28 Oct 2021 07:24:17 +0000
+
 pcm-manager (0.3.0) unstable; urgency=medium
 
   * Add initial registration support + register pcm against itself
