@@ -14,6 +14,7 @@ define install_to
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
+	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(1)$(INITDIR)/$(COMPONENT)
 endef
 
 define create_changelog
@@ -50,8 +51,20 @@ package: all
 changelog:
 	$(call create_changelog)
 
+doc:
+	$(eval ODLFILES += odl/pcm-manager.odl)
+	$(eval ODLFILES += odl/PersistentConfiguration-definition.odl)
+	$(eval ODLFILES += odl/PersistentConfiguration-service.odl)
+	$(eval ODLFILES += odl/PersistentConfiguration-schema.odl)
+	$(eval ODLFILES += odl/PersistentConfiguration-config.odl)
+
+	mkdir -p output/xml
+	mkdir -p output/html
+	amxo-cg -Gxml,output/xml/$(COMPONENT).xml $(or $(ODLFILES), "")
+	amxo-xml-to -x html -o output-dir=output/html -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
+
 test:
 	$(MAKE) -C test run
 	$(MAKE) -C test coverage
 
-.PHONY: all clean changelog install package test
+.PHONY: all clean changelog install package doc test
