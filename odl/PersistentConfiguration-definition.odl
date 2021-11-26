@@ -5,7 +5,7 @@
  */
 
 %define {
-    %persistent object X_Prpl_PersistentConfiguration {
+    %persistent object '${prefix_}PersistentConfiguration' {
       /**
        * Global enable flag for the backup/restore service.
        *

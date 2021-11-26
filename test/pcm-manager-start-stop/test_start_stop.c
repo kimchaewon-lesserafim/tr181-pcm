@@ -63,11 +63,12 @@
 #include <amxc/amxc_variant.h>
 #include "../common/test_helper.h"
 #include "dm_pcm.h"
-#include "pcm.h"
 
 #include "test_start_stop.h"
+#define  PCM_ROOT_OBJ "X_PRPL-COM_PersistentConfiguration"
 
 static pcm_test_helper test_env;
+static amxd_dm_t* test_pcm_get_dm(void);
 
 int test_setup(UNUSED void** state) {
     pcm_test_helper_setup(&test_env);
@@ -79,10 +80,6 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_can_start_pcm_manager(UNUSED void** state) {
-    assert_int_equal(_pcm_main(AMXO_START, test_env.dm, test_env.parser),
-                     0);
-}
 
 void test_dm_is_set(UNUSED void** state) {
     assert_ptr_equal(pcm_get_dm(), test_env.dm);
@@ -99,9 +96,36 @@ void test_can_register(UNUSED void** state) {
     amxc_var_add_new_key_cstring_t(&args, "exportCB", "Export");
     assert_int_equal(_RegisterService(NULL, NULL, &args, NULL), amxd_status_ok);
 
-    service_obj = amxd_object_findf(amxd_dm_get_root(pcm_get_dm()),
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, service_name);
     assert_non_null(service_obj);
     amxc_var_clean(&args);
+}
+
+
+void test_can_unregister(UNUSED void** state) {
+    const char* const service_name = "pcm-manager-test";
+    amxd_object_t* service_obj = NULL;
+    amxc_var_t args;
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_new_key_cstring_t(&args, "name", service_name);
+
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                    "%s.Service.%s",
+                                    PCM_ROOT_OBJ, service_name);
+    assert_non_null(service_obj);
+    assert_int_equal(_UnregisterService(NULL, NULL, &args, NULL), amxd_status_ok);
+
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                    "%s.Service.%s",
+                                    PCM_ROOT_OBJ, service_name);
+    assert_null(service_obj);
+    amxc_var_clean(&args);
+}
+
+
+static amxd_dm_t* test_pcm_get_dm(void) {
+    return test_env.dm;
 }

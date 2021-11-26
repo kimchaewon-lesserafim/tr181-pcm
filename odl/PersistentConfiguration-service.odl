@@ -1,11 +1,11 @@
 /**
- * Persistent Configuration Manager Service datamodel
+ * Persistent Configuration Manager Service data model
  *
  * @version 1.0
  */
 
 %define {
-    select X_Prpl_PersistentConfiguration {
+    select '${prefix_}PersistentConfiguration'{
         /**
          * List of services which have registered for backup/restore support.
          *

@@ -1,11 +1,11 @@
 /**
- * Persistent Configuration Manager Service Schema datamodel
+ * Persistent Configuration Manager Service Schema data model
  *
  * @version 1.0
  */
 
 %define {
-    select X_Prpl_PersistentConfiguration.Service {
+    select '${prefix_}PersistentConfiguration.Service' {
         /**
          * List of registered Schema
          *

@@ -1,11 +1,11 @@
 /**
- * Persistent Configuration Manager Config datamodel
+ * Persistent Configuration Manager Config data model
  *
  * @version 1.0
  */
 
 %define {
-    select X_Prpl_PersistentConfiguration {
+    select '${prefix_}PersistentConfiguration' {
         /**
          * Persistent Configuration Manager's own configuration
          *
@@ -20,7 +20,7 @@
              */
             %persistent object Security {
                 /**
-                 * Flag to determine whether the usersettings file
+                 * Flag to determine whether the user settings file
                  * needs to be encrypted
                  *
                  * @version 1.0

@@ -61,21 +61,41 @@
 #if !defined(__DM_PCM_H__)
 #define __DM_PCM_H__
 
-#include <amxc/amxc_variant.h>
-#include <amxc/amxc_lqueue.h>
-#include <amxc/amxc_rbuffer.h>
-#include <amxc/amxc_astack.h>
-#include <amxc/amxc_lstack.h>
-#include <amxp/amxp_signal.h>
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
 #include <amxd/amxd_dm.h>
-#include <amxo/amxo.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
 
+#include <amxb/amxb.h>
+
+#include <amxo/amxo.h>
+#include <amxo/amxo_save.h>
+#include <debug/sahtrace.h>
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#define PCM_ROOT_OBJ "X_Prpl_PersistentConfiguration"
+#define ME "pcm"
+
+typedef struct  {
+    amxd_dm_t* dm;
+    amxo_parser_t* parser;
+    amxb_bus_ctx_t* context;
+    amxc_string_t* root_object;
+} pcm_app_t;
+
+amxd_dm_t* PRIVATE pcm_get_dm(void);
+
+amxo_parser_t* PRIVATE pcm_get_parser(void);
+
+const char* PRIVATE pcm_get_prefix(void);
+
+amxb_bus_ctx_t* PRIVATE pcm_get_context(void);
 
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
@@ -83,6 +103,32 @@ amxd_status_t _RegisterService(amxd_object_t* object,
                                amxd_function_t* func,
                                amxc_var_t* args,
                                amxc_var_t* ret);
+
+amxd_status_t _UnregisterService(amxd_object_t* object,
+                                 amxd_function_t* func,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+
+amxd_status_t _Export(amxd_object_t* object,
+                      amxd_function_t* func,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
+
+amxd_status_t _Import(amxd_object_t* object,
+                      amxd_function_t* func,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
+
+amxd_status_t _Backup(amxd_object_t* object,
+                      amxd_function_t* func,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
+
+amxd_status_t _Restore(amxd_object_t* object,
+                       amxd_function_t* func,
+                       amxc_var_t* args,
+                       amxc_var_t* ret);
+
 
 #ifdef __cplusplus
 }

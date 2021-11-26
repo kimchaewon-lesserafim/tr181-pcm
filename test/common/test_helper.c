@@ -76,6 +76,12 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     root_obj = amxd_dm_get_root(dm);
     assert_non_null(root_obj);
 
+    assert_int_equal(amxo_resolver_ftab_add(parser, "RegisterService", AMXO_FUNC(_RegisterService)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "UnregisterService", AMXO_FUNC(_UnregisterService)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "Export", AMXO_FUNC(_Export)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "Import", AMXO_FUNC(_Import)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "Backup", AMXO_FUNC(_Backup)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "Restore", AMXO_FUNC(_Restore)), 0);
 
     assert_int_equal(amxo_parser_parse_file(parser, "../common/pcm-manager_test.odl", root_obj), 0);
     assert_int_equal(amxb_connect(&bus_ctx, "dummy:/tmp/dummy.sock"), 0);
@@ -86,11 +92,13 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
                                          AMXO_BUS,
                                          bus_ctx)
                      , 0);
-
     assert_int_equal(amxb_register(bus_ctx, dm), 0);
+
 
     helper->dm = dm;
     helper->parser = parser;
+    _pcm_main(AMXO_START, helper->dm, helper->parser);
+
 }
 
 void pcm_test_helper_teardown(pcm_test_helper* helper) {

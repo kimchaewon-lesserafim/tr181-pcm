@@ -2,12 +2,14 @@
     // main files
     dm_name = "PersistentConfiguration";
     definition_file = "${dm_name}-definition.odl";
+    prefix_ = "X_PRPL-COM_";
+    backup_store_path = "/etc/config/tr181-pcm/backups";
 
     sahtrace = {
-        type = "stdout",
-        level = 500
+        type = "syslog",
+        level = 200
     };
-    trace-zones = { pcm = 500 };
+    trace-zones = { pcm = 200 };
 }
 
 import "${name}.so" as "${name}";
