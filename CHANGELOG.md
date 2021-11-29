@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.1 - 2021-11-29(10:42:22 +0000)
+
+### Other
+
+- [CI] Disable g++ compilation
+- [CI] Update dependencies
+
 ## Release v0.4.0 - 2021-11-29(09:59:46 +0000)
 
 ### New
