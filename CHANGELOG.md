@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.0 - 2021-11-29(09:59:46 +0000)
+
+### New
+
+- Implement pcm_json mod (soc)
+
+### Fixes
+
+- Cleanup of DM + implementation of missing functions
+
 ## Release v0.3.1 - 2021-10-28(07:24:16 +0000)
 
 ### Fixes
