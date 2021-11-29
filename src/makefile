@@ -33,7 +33,7 @@ else
 endif
 
 LDFLAGS += -shared -fPIC \
-           -lamxc -lamxp -lamxd -lamxo -lsahtrace
+           -lamxc -lamxp -lamxd -lamxo -lamxm -lsahtrace
 
 # targets
 all: $(TARGET_SO)

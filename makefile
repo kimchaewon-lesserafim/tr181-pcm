@@ -13,6 +13,7 @@ define install_to
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
 	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(1)$(INITDIR)/$(COMPONENT)
 endef
@@ -33,10 +34,12 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C mod-pcm-json/src all
 
 clean:
 	$(MAKE) -C src clean
 	$(MAKE) -C test clean
+	$(MAKE) -C mod-pcm-json/src clean
 
 install: all
 	$(call install_to,$(DEST))
@@ -65,6 +68,7 @@ doc:
 
 test:
 	$(MAKE) -C test run
+	$(MAKE) -C mod-pcm-json/test run
 	$(MAKE) -C test coverage
 
 .PHONY: all clean changelog install package doc test

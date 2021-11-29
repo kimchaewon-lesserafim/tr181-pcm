@@ -4,12 +4,13 @@
     definition_file = "${dm_name}-definition.odl";
     prefix_ = "X_PRPL-COM_";
     backup_store_path = "/etc/config/tr181-pcm/backups";
+    pcm_modules_path = "/usr/lib/amx/pcm-manager/modules";
 
     sahtrace = {
-        type = "syslog",
-        level = 200
+        type = "stdout",
+        level = 500
     };
-    trace-zones = { pcm = 200 };
+    trace-zones = { pcm = 500, pcm_json = 500 };
 }
 
 import "${name}.so" as "${name}";

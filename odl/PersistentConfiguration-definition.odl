@@ -6,6 +6,13 @@
 
 %define {
     %persistent object '${prefix_}PersistentConfiguration' {
+
+       %protected %read-only csv_string SupportedControllers = "mod-pcm-json";
+
+       %protected string Controller = "mod-pcm-json" {
+            on action validate call check_is_empty_or_in "${prefix_}PersistentConfiguration.SupportedControllers";
+       }
+
       /**
        * Global enable flag for the backup/restore service.
        *

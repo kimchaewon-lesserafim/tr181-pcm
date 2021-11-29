@@ -75,12 +75,11 @@
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
 #include <debug/sahtrace.h>
+
 #ifdef __cplusplus
 extern "C"
 {
 #endif
-
-#define ME "pcm"
 
 typedef struct  {
     amxd_dm_t* dm;
@@ -89,11 +88,17 @@ typedef struct  {
     amxc_string_t* root_object;
 } pcm_app_t;
 
+const char* pcm_root_object(void);
+
 amxd_dm_t* PRIVATE pcm_get_dm(void);
 
 amxo_parser_t* PRIVATE pcm_get_parser(void);
 
 const char* PRIVATE pcm_get_prefix(void);
+
+const char* PRIVATE pcm_get_store_path(void);
+
+const char* PRIVATE pcm_get_modules_path(void);
 
 amxb_bus_ctx_t* PRIVATE pcm_get_context(void);
 
@@ -128,6 +133,13 @@ amxd_status_t _Restore(amxd_object_t* object,
                        amxd_function_t* func,
                        amxc_var_t* args,
                        amxc_var_t* ret);
+
+amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv);
 
 
 #ifdef __cplusplus

@@ -74,8 +74,17 @@
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
 #include <malloc.h>
+#include <amxm/amxm.h>
 #include "dm_pcm.h"
+#include "dm_pcm_mngr.h"
+
 #define PCM_ROOT_OBJ_BASE "PersistentConfiguration"
+
+#ifdef ME
+#undef ME
+#endif
+
+#define ME "pcm"
 
 static pcm_app_t pcm;
 
@@ -84,10 +93,14 @@ static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser);
 static void pcm_cleanup(void);
 static int pcm_register_itself(void);
 static amxd_status_t pcm_backup_service(amxd_object_t* service);
+static amxd_status_t pcm_restore_service(amxd_object_t* service);
 static amxd_status_t pcm_export_self_config(amxc_var_t* ret);
+static const char* pcm_get_ctrl(void);
+static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store);
+static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup);
+static void pcm_backup_file_path(const char* service, amxc_var_t* const args);
 
-
-static inline const char* pcm_root_object(void) {
+const char* pcm_root_object(void) {
     return amxc_string_get(pcm.root_object, 0);
 }
 
@@ -104,20 +117,31 @@ const char* PRIVATE pcm_get_prefix(void) {
     return amxc_var_constcast(cstring_t, setting);
 }
 
+const char* PRIVATE pcm_get_store_path(void) {
+    amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), "backup_store_path");
+    return amxc_var_constcast(cstring_t, setting);
+}
+
+const char* PRIVATE pcm_get_modules_path(void) {
+    amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), "pcm_modules_path");
+    return amxc_var_constcast(cstring_t, setting);
+}
+
 amxb_bus_ctx_t* PRIVATE pcm_get_context(void) {
     return pcm.context;
 }
-
 
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
     switch(reason) {
     case AMXO_START:
         SAH_TRACEZ_INFO(ME, "Persistent Configuration Manager started");
         pcm_init(dm, parser);
+        pcm_dm_mngr_init();
         break;
     case AMXO_STOP:
         SAH_TRACEZ_INFO(ME, "Persistent Configuration Manager stopped");
         pcm_cleanup();
+        amxm_close_all();
         break;
     }
 
@@ -226,9 +250,41 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
                        UNUSED amxd_function_t* func,
                        UNUSED amxc_var_t* args,
                        UNUSED amxc_var_t* ret) {
-    amxd_status_t rc = amxd_status_function_not_implemented;
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxd_object_t* services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
 
+    when_null(services, exit);
+
+    amxd_object_for_each(instance, it, services) {
+        amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
+        rc = pcm_restore_service(service);
+        when_failed(rc, exit);
+    }
+
+exit:
     return rc;
+}
+
+amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+
+    status = amxd_action_param_check_is_in(object, param, reason,
+                                           args, retval, priv);
+
+    if(status != amxd_status_ok) {
+        char* input = amxc_var_dyncast(cstring_t, args);
+        if((input == NULL) || (*input == 0)) {
+            status = amxd_status_ok;
+        }
+        free(input);
+    }
+
+    return status;
 }
 
 static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser) {
@@ -305,10 +361,40 @@ static amxd_status_t pcm_backup_service(amxd_object_t* service) {
     rc = (AMXB_STATUS_OK == amxb_call(ctx, service_name, export, NULL, &ret, 5))
         ? amxd_status_ok : amxd_status_unknown_error;
 
+    when_failed(rc, exit);
+    rc = pcm_store_backup(service_name, &ret);
+
 exit:
     free(service_name);
     free(export);
     amxc_var_clean(&ret);
+    return rc;
+}
+
+static amxd_status_t pcm_restore_service(amxd_object_t* service) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    char* service_name = amxd_object_get_cstring_t(service, "Alias", NULL);
+    char* import = amxd_object_get_cstring_t(service, "ExportCallback", NULL);
+    amxc_var_t backup;
+    amxb_bus_ctx_t* ctx = NULL;
+
+    amxc_var_init(&backup);
+
+    when_str_empty(service_name, exit);
+    when_str_empty(import, exit);
+
+    ctx = amxb_be_who_has(service_name);
+    when_null(ctx, exit);
+
+    when_failed(pcm_load_backup(service_name, &backup), exit);
+
+    rc = (AMXB_STATUS_OK == amxb_call(ctx, service_name, import, &backup, NULL, 5))
+        ? amxd_status_ok : amxd_status_unknown_error;
+
+exit:
+    free(service_name);
+    free(import);
+    amxc_var_clean(&backup);
     return rc;
 }
 
@@ -326,3 +412,80 @@ exit:
     amxc_var_clean(&config);
     return rc;
 }
+
+static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    const char* pcm_ctrl = pcm_get_ctrl();
+    amxc_var_t data;
+    amxc_var_t ret;
+    amxc_var_t* content = NULL;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+
+    when_str_empty(service, exit);
+    when_str_empty(pcm_ctrl, exit);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    pcm_backup_file_path(service, &data);
+    content = amxc_var_add_key(amxc_htable_t, &data, "content", NULL);
+    amxc_var_copy(content, to_store);
+    rc = amxd_status_ok;
+
+    if(0 != amxm_execute_function(pcm_ctrl, MOD_PCM_CTRL, "store-backup", &data, &ret)) {
+        rc = amxd_status_invalid_function;
+        SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function store-backup", pcm_ctrl);
+    }
+
+exit:
+    amxc_var_clean(&ret);
+    amxc_var_clean(&data);
+    return rc;
+}
+
+static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    const char* pcm_ctrl = pcm_get_ctrl();
+    amxc_var_t data;
+
+    amxc_var_init(&data);
+    when_str_empty(service, exit);
+    when_str_empty(pcm_ctrl, exit);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    pcm_backup_file_path(service, &data);
+    rc = amxd_status_ok;
+
+    if(0 != amxm_execute_function(pcm_ctrl, MOD_PCM_CTRL, "load-backup", &data, backup)) {
+        rc = amxd_status_invalid_function;
+        SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function store-backup", pcm_ctrl);
+    }
+
+exit:
+    amxc_var_clean(&data);
+    return rc;
+}
+
+static const char* pcm_get_ctrl(void) {
+    amxd_object_t* instance = amxd_dm_findf(pcm_get_dm(), "%s.", pcm_root_object());
+    const amxc_var_t* pmc_ctrl = amxd_object_get_param_value(instance, PCM_CTRL);
+
+    return GET_CHAR(pmc_ctrl, NULL);
+}
+
+static void pcm_backup_file_path(const char* service, amxc_var_t* const args) {
+    amxc_string_t path;
+
+    amxc_string_init(&path, 0);
+    when_str_empty(service, exit);
+    when_null(args, exit);
+
+    amxc_string_setf(&path, "%s/%s.json", pcm_get_store_path(), service);
+    amxc_var_add_key(cstring_t, args, "name", amxc_string_get(&path, 0));
+
+exit:
+    amxc_string_clean(&path);
+    return;
+}
+
+#undef ME
