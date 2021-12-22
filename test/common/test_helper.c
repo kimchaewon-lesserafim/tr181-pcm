@@ -60,8 +60,44 @@
 **
 ****************************************************************************/
 
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxc/amxc_variant.h>
+#include <string.h>
+#include <stdio.h>
+
 #include "test_helper.h"
 #include "dm_pcm.h"
+
+static amxp_signal_t* signal_handler = NULL;
+
+
+static amxd_status_t ImportTest(amxd_object_t* object,
+                                amxd_function_t* func,
+                                amxc_var_t* args,
+                                amxc_var_t* ret);
+
+static amxd_status_t ExportTest(amxd_object_t* object,
+                                amxd_function_t* func,
+                                amxc_var_t* args,
+                                amxc_var_t* ret);
+
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 amxc_var_t* ret) {
+
+    if((NULL != func_name) && (0 == strcmp(func_name, "load-backup"))) {
+        amxc_var_t* content = amxc_var_add_key(amxc_htable_t, ret, "content", NULL);
+        amxc_var_add_key(cstring_t, content, "Name", "RestoreName");
+        function_called();
+
+    } else if((NULL != func_name) && (0 == strcmp(func_name, "store-backup"))) {
+        function_called();
+    }
+    return 0;
+}
 
 void pcm_test_helper_setup(pcm_test_helper* helper) {
     amxd_dm_t* dm = NULL;
@@ -72,15 +108,19 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     assert_int_equal(amxd_dm_new(&dm), amxd_status_ok);
     assert_int_equal(amxo_parser_new(&parser), 0);
     assert_int_equal(test_register_dummy_be(), 0);
+    assert_int_equal(amxp_signal_new(NULL, &signal_handler, strsignal(SIGCHLD)), 0);
 
     root_obj = amxd_dm_get_root(dm);
     assert_non_null(root_obj);
 
     assert_int_equal(amxo_resolver_ftab_add(parser, "RegisterService", AMXO_FUNC(_RegisterService)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "UnregisterService", AMXO_FUNC(_UnregisterService)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "Export", AMXO_FUNC(_Export)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "ServiceConfigurationChanged", AMXO_FUNC(_ServiceConfigurationChanged)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "check_is_empty_or_in", AMXO_FUNC(_check_is_empty_or_in)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Import", AMXO_FUNC(_Import)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Backup", AMXO_FUNC(_Backup)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "ImportTest", AMXO_FUNC(ImportTest)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "ExportTest", AMXO_FUNC(ExportTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Restore", AMXO_FUNC(_Restore)), 0);
 
     assert_int_equal(amxo_parser_parse_file(parser, "../common/pcm-manager_test.odl", root_obj), 0);
@@ -105,6 +145,58 @@ void pcm_test_helper_teardown(pcm_test_helper* helper) {
     _pcm_main(AMXO_STOP, helper->dm, helper->parser);
     amxo_resolver_import_close_all();
     assert_int_equal(test_unregister_dummy_be(), 0);
+    amxp_signal_delete(&signal_handler);
     amxd_dm_delete(&(helper->dm));
     amxo_parser_delete(&(helper->parser));
+}
+
+void pcm_time_handle_events(void) {
+    printf("Handling events ");
+    while(amxp_signal_read() == 0) {
+        printf(".");
+    }
+    printf("\n");
+}
+
+void pcm_time_read_sigalrm(void) {
+    sigset_t mask;
+    int sfd;
+    struct signalfd_siginfo fdsi;
+    ssize_t s;
+
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGALRM);
+
+    sigprocmask(SIG_BLOCK, &mask, NULL);
+
+    sfd = signalfd(-1, &mask, 0);
+    s = read(sfd, &fdsi, sizeof(struct signalfd_siginfo));
+    assert_int_equal(s, sizeof(struct signalfd_siginfo));
+    if(fdsi.ssi_signo == SIGALRM) {
+        printf("Got SIGALRM\n");
+    } else {
+        printf("Read unexpected signal\n");
+    }
+}
+
+void pcm_wait_for_timer_event(void) {
+    pcm_time_read_sigalrm();
+    amxp_timers_calculate();
+    amxp_timers_check();
+}
+static amxd_status_t ImportTest(UNUSED amxd_object_t* object,
+                                UNUSED amxd_function_t* func,
+                                amxc_var_t* args,
+                                UNUSED amxc_var_t* ret) {
+    amxc_var_dump(args, STDERR_FILENO);
+    assert_non_null(args);
+    assert_string_equal(GETP_CHAR(args, "content.Name"), "RestoreName");
+    return amxd_status_ok;
+}
+
+static amxd_status_t ExportTest(UNUSED amxd_object_t* object,
+                                UNUSED amxd_function_t* func,
+                                UNUSED amxc_var_t* args,
+                                UNUSED amxc_var_t* ret) {
+    return amxd_status_ok;
 }

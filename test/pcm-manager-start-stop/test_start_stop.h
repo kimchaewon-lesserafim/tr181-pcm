@@ -72,6 +72,9 @@ int test_teardown(void** state);
 void test_dm_is_set(void** state);
 void test_can_register(void** state);
 void test_can_unregister(void** state);
+void test_can_restore(void** state);
+void test_service_backup_when_notified(void** state);
+void test_check_import(void** state);
 
 #ifdef __cplusplus
 }

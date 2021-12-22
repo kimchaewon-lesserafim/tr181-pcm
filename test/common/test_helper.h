@@ -84,3 +84,11 @@ typedef struct {
 
 void pcm_test_helper_setup(pcm_test_helper* helper);
 void pcm_test_helper_teardown(pcm_test_helper* helper);
+void pcm_time_handle_events(void);
+void pcm_time_read_sigalrm(void);
+void pcm_wait_for_timer_event(void);
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);

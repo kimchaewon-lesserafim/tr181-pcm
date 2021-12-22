@@ -61,6 +61,8 @@
 #if !defined(__DM_PCM_H__)
 #define __DM_PCM_H__
 
+#define CHECK_SCHEDULED_SERVICES 2000
+
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
@@ -86,6 +88,7 @@ typedef struct  {
     amxo_parser_t* parser;
     amxb_bus_ctx_t* context;
     amxc_string_t* root_object;
+    amxp_timer_t* scheduler;
 } pcm_app_t;
 
 const char* pcm_root_object(void);
@@ -114,10 +117,10 @@ amxd_status_t _UnregisterService(amxd_object_t* object,
                                  amxc_var_t* args,
                                  amxc_var_t* ret);
 
-amxd_status_t _Export(amxd_object_t* object,
-                      amxd_function_t* func,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
+amxd_status_t _ServiceConfigurationChanged(amxd_object_t* object,
+                                           amxd_function_t* func,
+                                           amxc_var_t* args,
+                                           amxc_var_t* ret);
 
 amxd_status_t _Import(amxd_object_t* object,
                       amxd_function_t* func,

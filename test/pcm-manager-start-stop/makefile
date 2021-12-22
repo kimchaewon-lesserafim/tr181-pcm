@@ -4,6 +4,7 @@ TARGET = run_test
 SOURCES += $(wildcard ./*.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
-MOCK_WRAP =
+WRAP_FUNC=-Wl,--wrap=
+MOCK_WRAP =  amxm_execute_function
 
 include ../test_targets.mk

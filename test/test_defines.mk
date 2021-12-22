@@ -15,11 +15,12 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 		  -fkeep-inline-functions -fkeep-static-functions \
 		  -Wno-format-nonliteral \
 		  $(shell pkg-config --cflags cmocka) -pthread \
-		  -Wno-unused-variable -Wno-unused-parameter
+		  -Wno-unused-variable -Wno-unused-parameter \
+		  -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL_DEFAULT=500
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
-		   -lamxc -lamxd -lamxo -lamxb -lamxm\
+		   -lamxc -lamxd -lamxo -lamxb -lamxm -lamxp\
 		   -lsahtrace \
 		   -ldl -lpthread
 

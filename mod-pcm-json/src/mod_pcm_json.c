@@ -114,6 +114,7 @@ int pcm_store_json(UNUSED const char* function_name,
     when_str_empty(filename, exit);
     when_null(content, exit);
 
+    SAH_TRACEZ_INFO(ME, "Store backup %s", filename);
     rc = pcm_write_variant(filename, content);
 
 exit:
@@ -132,6 +133,7 @@ int pcm_load_json(UNUSED const char* function_name,
     filename = GETP_CHAR(args, "name");
     when_str_empty(filename, exit);
 
+    SAH_TRACEZ_INFO(ME, "Read backup %s", filename);
     rc = pcm_read_variant(filename, ret);
 
 exit:
@@ -192,7 +194,12 @@ static amxd_status_t pcm_read_variant(const char* in_file, amxc_var_t* const con
     data = amxc_var_add_key(amxc_htable_t, content, "content", NULL);
     rc = amxc_var_copy(data, var);
 
+    if(amxd_status_ok != rc) {
+        SAH_TRACEZ_ERROR(ME, "Copy backup data to variant error %s", amxd_status_string(rc));
+    }
+
     close(fd);
+
 exit:
     amxj_reader_delete(&reader);
     amxc_var_delete(&var);

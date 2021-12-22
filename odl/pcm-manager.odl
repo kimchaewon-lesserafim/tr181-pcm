@@ -10,14 +10,25 @@
         type = "stdout",
         level = 500
     };
-    trace-zones = { pcm = 500, pcm_json = 500 };
+    trace-zones = {
+        pcm = 500,
+        pcm_json = 500
+        };
+
+    pcm_svc_config = {
+        "Objects" = "${prefix_}PersistentConfiguration",
+        "Import" = "Import",
+        "Flags" = "pcm"
+    };
 }
 
 import "${name}.so" as "${name}";
+include "mod_sahtrace.odl";
 
 include "${definition_file}";
-include "mod_sahtrace.odl";
 
 %define {
     entry-point pcm-manager.pcm_main;
 }
+
+include "mod_pcm_svc.odl";

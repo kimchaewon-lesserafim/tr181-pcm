@@ -1,5 +1,8 @@
 %config {
     prefix_ = "X_PRPL-COM_";
+    backup_store_path = ".";
+    pcm_modules_path = ".";
+
     import-dirs = [
          ".",
          "/usr/lib/amx/modules"
@@ -12,3 +15,16 @@
 }
 
 include "../../odl/PersistentConfiguration-definition.odl";
+
+%define {
+    object PcmManagerTest {
+        %persistent string Name {
+            userflags %pcm;
+            default "Test";
+        }
+
+        htable ExportTest();
+        void ImportTest(%in %mandatory %strict htable content);
+
+    }
+}

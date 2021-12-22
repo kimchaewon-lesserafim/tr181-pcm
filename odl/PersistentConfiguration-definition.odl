@@ -42,20 +42,11 @@
        %read-only string Error = "None";
 
       /**
-       * Export PersistentConfigurations's own configuration.
-       *
-       * Returns: Variant hashtable with the upgrade persistent configuration data.
-       *
-       * @version 1.0
-       */
-       htable Export();
-
-      /**
        * Import PersistentConfigurations's own configuration
        *
        * @version 1.0
        */
-       void Import(%in %mandatory %strict htable config);
+       void Import(%in %mandatory htable content);
 
       /**
        * Backup all upgrade persistent configuration from the gateway.
@@ -94,6 +85,15 @@
        * @version 1.0
        */
        void UnregisterService(%in %mandatory string name);
+
+       /**
+        * Register service configuration change notification
+        * Parameters
+        * - name: unique name of the service
+        *
+        * @version 1.0
+        */
+        void ServiceConfigurationChanged(%in %mandatory string name);
     }
 }
 

@@ -59,8 +59,15 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
-#include <amxc/amxc_variant.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
+
 #include "../common/test_helper.h"
 #include "dm_pcm.h"
 
@@ -86,26 +93,28 @@ void test_dm_is_set(UNUSED void** state) {
 }
 
 void test_can_register(UNUSED void** state) {
-    const char* const service_name = "pcm-manager-test";
+    const char* const service_name = "PcmManagerTest";
     amxd_object_t* service_obj = NULL;
     amxc_var_t args;
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_new_key_cstring_t(&args, "name", service_name);
-    amxc_var_add_new_key_cstring_t(&args, "importCB", "Import");
-    amxc_var_add_new_key_cstring_t(&args, "exportCB", "Export");
+    amxc_var_add_new_key_cstring_t(&args, "importCB", "ImportTest");
+    amxc_var_add_new_key_cstring_t(&args, "exportCB", "ExportTest");
+    expect_function_call(__wrap_amxm_execute_function);
     assert_int_equal(_RegisterService(NULL, NULL, &args, NULL), amxd_status_ok);
-
+    pcm_wait_for_timer_event();
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, service_name);
     assert_non_null(service_obj);
+
     amxc_var_clean(&args);
 }
 
 
 void test_can_unregister(UNUSED void** state) {
-    const char* const service_name = "pcm-manager-test";
+    const char* const service_name = "PcmManagerTest";
     amxd_object_t* service_obj = NULL;
     amxc_var_t args;
     amxc_var_init(&args);
@@ -125,6 +134,64 @@ void test_can_unregister(UNUSED void** state) {
     amxc_var_clean(&args);
 }
 
+void test_can_restore(UNUSED void** state) {
+    const char* const service_name = "PcmManagerTest";
+    amxd_object_t* service_obj = NULL;
+
+
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                    "%s.Service.%s",
+                                    PCM_ROOT_OBJ, service_name);
+    assert_non_null(service_obj);
+    expect_function_call(__wrap_amxm_execute_function);
+    assert_int_equal(_Restore(NULL, NULL, NULL, NULL), amxd_status_ok);
+}
+
+void test_service_backup_when_notified(UNUSED void** state) {
+    const char* const service_name = "PcmManagerTest";
+    amxd_object_t* service_obj = NULL;
+    amxc_var_t args;
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_new_key_cstring_t(&args, "name", service_name);
+
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                    "%s.Service.%s",
+                                    PCM_ROOT_OBJ, service_name);
+    assert_non_null(service_obj);
+    expect_function_call(__wrap_amxm_execute_function);
+
+    assert_int_equal(_ServiceConfigurationChanged(NULL, NULL, &args, NULL), amxd_status_ok);
+    pcm_wait_for_timer_event();
+    amxc_var_clean(&args);
+}
+
+void test_check_import(UNUSED void** state) {
+    amxd_object_t* pcm_security = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                                    "%s.Config.Security.",
+                                                    PCM_ROOT_OBJ);
+    bool encrypt_user_files = false;
+    amxc_var_t args;
+    amxc_var_t* content = NULL;
+
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    assert_non_null(pcm_security);
+    encrypt_user_files = amxd_object_get_bool(pcm_security, "EncryptUserFile", NULL);
+    assert_false(encrypt_user_files);
+
+    content = amxc_var_add_key(amxc_htable_t, &args, "content", NULL);
+    content = amxc_var_add_key(amxc_htable_t, content, "pcm", NULL);
+    content = amxc_var_add_key(amxc_htable_t, content, "X_PRPL-COM_PersistentConfiguration.Config.Security.", NULL);
+    amxc_var_add_key(bool, content, "EncryptUserFile", true);
+
+    assert_int_equal(_Import(NULL, NULL, &args, NULL), amxd_status_ok);
+    encrypt_user_files = amxd_object_get_bool(pcm_security, "EncryptUserFile", NULL);
+    assert_true(encrypt_user_files);
+
+    amxc_var_clean(&args);
+}
 
 static amxd_dm_t* test_pcm_get_dm(void) {
     return test_env.dm;
