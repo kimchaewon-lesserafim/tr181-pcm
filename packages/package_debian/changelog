@@ -1,3 +1,9 @@
+pcm-manager (0.5.0) unstable; urgency=medium
+
+  * pcm manager should use mod_pcm_scv for backuping itself
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 22 Dec 2021 07:18:03 +0000
+
 pcm-manager (0.4.1) unstable; urgency=medium
 
   * [CI] Disable g++ compilation

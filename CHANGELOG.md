@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.0 - 2021-12-22(07:18:02 +0000)
+
+### New
+
+- pcm manager should use mod_pcm_scv for backuping itself
+
 ## Release v0.4.1 - 2021-11-29(10:42:22 +0000)
 
 ### Other
