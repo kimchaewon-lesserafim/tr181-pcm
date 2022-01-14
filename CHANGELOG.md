@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.1 - 2022-01-14(09:32:20 +0000)
+
+### Fixes
+
+- Use default flags
+- Ensure backup path exist on boot
+
 ## Release v0.5.0 - 2021-12-22(07:18:02 +0000)
 
 ### New
