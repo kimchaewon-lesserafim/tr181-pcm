@@ -26,7 +26,7 @@
                  * @version 1.0
                  */
                 %persistent bool EncryptUserFile{
-                    userflags %pcm;
+                    userflags %upc;
                     default false;
                 }
             }

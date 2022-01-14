@@ -18,7 +18,7 @@
     pcm_svc_config = {
         "Objects" = "${prefix_}PersistentConfiguration",
         "Import" = "Import",
-        "Flags" = "pcm"
+        "Flags" = "upc,usersettings"
     };
 }
 
