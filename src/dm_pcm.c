@@ -78,6 +78,7 @@
 #include <string.h>
 #include "dm_pcm.h"
 #include "dm_pcm_mngr.h"
+#include "fs_utils.h"
 
 #define PCM_ROOT_OBJ_BASE "PersistentConfiguration"
 
@@ -337,6 +338,10 @@ static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     pcm.context = resolve_context(parser);
     amxc_string_new(&pcm.root_object, 0);
     amxc_string_setf(pcm.root_object, "%s%s", pcm_get_prefix(), PCM_ROOT_OBJ_BASE);
+
+    if(!directory_exist(pcm_get_store_path())) {
+        (void) mkdir_p(pcm_get_store_path());
+    }
 
     when_null(pcm.context, exit);
     amxc_llist_init(&scheduled_backups);
