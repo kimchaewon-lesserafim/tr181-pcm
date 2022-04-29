@@ -182,7 +182,7 @@ void test_check_import(UNUSED void** state) {
     assert_false(encrypt_user_files);
 
     content = amxc_var_add_key(amxc_htable_t, &args, "content", NULL);
-    content = amxc_var_add_key(amxc_htable_t, content, "pcm", NULL);
+    content = amxc_var_add_key(amxc_htable_t, content, "upc", NULL);
     content = amxc_var_add_key(amxc_htable_t, content, "X_PRPL-COM_PersistentConfiguration.Config.Security.", NULL);
     amxc_var_add_key(bool, content, "EncryptUserFile", true);
 

@@ -242,7 +242,7 @@ amxd_status_t _Import(UNUSED amxd_object_t* object,
 
     amxd_trans_init(&trans);
     when_null(args, exit);
-    content = amxc_var_get_path(args, "content.pcm", AMXC_VAR_FLAG_DEFAULT);
+    content = amxc_var_get_path(args, "content.upc", AMXC_VAR_FLAG_DEFAULT);
     security = amxc_var_get_key(content,
                                 "X_PRPL-COM_PersistentConfiguration.Config.Security.",
                                 AMXC_VAR_FLAG_DEFAULT);
@@ -561,6 +561,5 @@ static void pcm_backup_if_new(const char* service) {
     }
     amxc_var_clean(&serv);
 }
-
 
 #undef ME

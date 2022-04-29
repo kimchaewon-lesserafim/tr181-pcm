@@ -5,19 +5,6 @@ NOW = $(shell date +"%Y-%m-%d(%H:%M:%S %z)")
 # Extra destination directories
 PKGDIR = ./output/$(MACHINE)/pkg/
 
-# helper functions - used in multiple targets
-define install_to
-	$(INSTALL) -D -p -m 0644 odl/pcm-manager.odl $(1)/etc/amx/$(COMPONENT)/pcm-manager.odl
-	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-definition.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-definition.odl
-	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
-	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
-	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(1)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
-	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
-	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(1)$(INITDIR)/$(COMPONENT)
-endef
-
 define create_changelog
 	@$(ECHO) "Update changelog"
 	mv CHANGELOG.md CHANGELOG.md.bak
@@ -42,11 +29,27 @@ clean:
 	$(MAKE) -C mod-pcm-json/src clean
 
 install: all
-	$(call install_to,$(DEST))
+	$(INSTALL) -D -p -m 0644 odl/pcm-manager.odl $(DEST)/etc/amx/$(COMPONENT)/pcm-manager.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-definition.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
+	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(DEST)$(INITDIR)/$(COMPONENT)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
-	$(call install_to,$(PKGDIR))
+	$(INSTALL) -D -p -m 0644 odl/pcm-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/pcm-manager.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
+	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
+	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages
