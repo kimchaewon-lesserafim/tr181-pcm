@@ -1,3 +1,9 @@
+pcm-manager (0.5.4) unstable; urgency=medium
+
+  * [TR181-PCM] PCMImport fails to find variants path
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 29 Apr 2022 15:16:24 +0000
+
 pcm-manager (0.5.3) unstable; urgency=medium
 
   * [GetDebugInformation] Add data model debuginfo in component services

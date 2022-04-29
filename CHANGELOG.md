@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.4 - 2022-04-29(15:16:24 +0000)
+
+### Fixes
+
+- [TR181-PCM] PCMImport fails to find variants path
+
 ## Release v0.5.3 - 2022-03-24(10:59:12 +0000)
 
 ### Changes
