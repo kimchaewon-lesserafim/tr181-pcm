@@ -1,3 +1,9 @@
+pcm-manager (0.5.5) unstable; urgency=medium
+
+  * [Gitlab CI][Unit tests][valgrind] Pipeline doesn't stop when memory leaks are detected
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 19 May 2022 12:44:20 +0000
+
 pcm-manager (0.5.4) unstable; urgency=medium
 
   * [TR181-PCM] PCMImport fails to find variants path
