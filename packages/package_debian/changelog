@@ -1,3 +1,9 @@
+pcm-manager (0.6.0) unstable; urgency=medium
+
+  * [PCM] PCM-Manager support restore on register and auto sync ctrl
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 16 Jun 2022 06:46:04 +0000
+
 pcm-manager (0.5.5) unstable; urgency=medium
 
   * [Gitlab CI][Unit tests][valgrind] Pipeline doesn't stop when memory leaks are detected

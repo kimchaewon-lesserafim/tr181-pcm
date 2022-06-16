@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.0 - 2022-06-16(06:46:04 +0000)
+
+### New
+
+- [PCM] PCM-Manager support restore on register and auto sync ctrl
+
 ## Release v0.5.5 - 2022-05-19(12:44:20 +0000)
 
 ### Fixes
