@@ -73,7 +73,9 @@ int main(void) {
         cmocka_unit_test(test_can_restore),
         cmocka_unit_test(test_service_backup_when_notified),
         cmocka_unit_test(test_check_import),
+        cmocka_unit_test(test_check_Backup),
         cmocka_unit_test(test_can_unregister),
+        cmocka_unit_test(test_support_service_restart),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 

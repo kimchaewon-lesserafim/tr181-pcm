@@ -69,10 +69,14 @@
        * - order: priority in which the import/export needs to be executed
        * - importCB: callback to be used on the import of the service
        * - exportCB: callback to be used on the export of the service
-       *
+       * Return:
+       * - mode: AutoSync mode value -> PersistentConfiguration.Config.AutoSync
+       * - content [optional] - Stored configuration for this service.
+       *                        Provided only after update
+       *                        ->  PersistentConfiguration.ImportCtrl.ImportOnRegister == true
        * @version 1.0
        */
-       void RegisterService(%in %mandatory string name,
+       htable RegisterService(%in %mandatory string name,
                             %in uint32 order,
                             %in string importCB = "Import",
                             %in string exportCB = "Export");

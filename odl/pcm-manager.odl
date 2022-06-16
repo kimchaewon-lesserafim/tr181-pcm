@@ -6,13 +6,27 @@
     backup_store_path = "/etc/config/tr181-pcm/backups";
     pcm_modules_path = "/usr/lib/amx/pcm-manager/modules";
 
+    storage-type = "odl";
+    storage-path = "${rw_data_path}/${name}";
+
+    import-dbg = false;
+    odl = {
+        load-dm-events = true,
+        dm-load = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 1000,
+        dm-defaults = "defaults.d/",
+        directory = "${storage-path}/odl"
+    };
+
     sahtrace = {
-        type = "stdout",
-        level = 500
+        type = "syslog",
+        level = 200
     };
     trace-zones = {
-        pcm = 500,
-        pcm_json = 500
+        pcm = 200,
+        pcm_json = 200
         };
 
     pcm_svc_config = {

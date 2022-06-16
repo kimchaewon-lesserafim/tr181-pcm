@@ -87,7 +87,6 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
                                  const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  amxc_var_t* ret) {
-
     if((NULL != func_name) && (0 == strcmp(func_name, "load-backup"))) {
         amxc_var_t* content = amxc_var_add_key(amxc_htable_t, ret, "content", NULL);
         amxc_var_add_key(cstring_t, content, "Name", "RestoreName");
@@ -98,6 +97,11 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     }
     return 0;
 }
+int __wrap_access(const char* pathname, int how) {
+    printf("This is bar!\n");
+    return (int) mock();
+}
+
 
 void pcm_test_helper_setup(pcm_test_helper* helper) {
     amxd_dm_t* dm = NULL;
@@ -122,6 +126,7 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "ImportTest", AMXO_FUNC(ImportTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "ExportTest", AMXO_FUNC(ExportTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Restore", AMXO_FUNC(_Restore)), 0);
+
 
     assert_int_equal(amxo_parser_parse_file(parser, "../common/pcm-manager_test.odl", root_obj), 0);
     assert_int_equal(amxb_connect(&bus_ctx, "dummy:/tmp/dummy.sock"), 0);
@@ -150,7 +155,7 @@ void pcm_test_helper_teardown(pcm_test_helper* helper) {
     amxo_parser_delete(&(helper->parser));
 }
 
-void pcm_time_handle_events(void) {
+void pcm_handle_events(void) {
     printf("Handling events ");
     while(amxp_signal_read() == 0) {
         printf(".");
@@ -199,4 +204,11 @@ static amxd_status_t ExportTest(UNUSED amxd_object_t* object,
                                 UNUSED amxc_var_t* args,
                                 UNUSED amxc_var_t* ret) {
     return amxd_status_ok;
+}
+
+int __wrap_amxo_parser_save_object(UNUSED amxo_parser_t* pctx,
+                                   UNUSED const char* filename,
+                                   UNUSED amxd_object_t* object,
+                                   UNUSED bool append) {
+    return 0;
 }

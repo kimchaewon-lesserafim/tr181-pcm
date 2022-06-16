@@ -68,11 +68,15 @@
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_action.h>
 
+#include <stdio.h>
+#include <malloc.h>
+
 #include "../common/test_helper.h"
 #include "dm_pcm.h"
 
 #include "test_start_stop.h"
 #define  PCM_ROOT_OBJ "X_PRPL-COM_PersistentConfiguration"
+
 
 static pcm_test_helper test_env;
 static amxd_dm_t* test_pcm_get_dm(void);
@@ -87,7 +91,6 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
-
 void test_dm_is_set(UNUSED void** state) {
     assert_ptr_equal(pcm_get_dm(), test_env.dm);
 }
@@ -97,10 +100,14 @@ void test_can_register(UNUSED void** state) {
     amxd_object_t* service_obj = NULL;
     amxc_var_t args;
     amxc_var_init(&args);
+
+    will_return(__wrap_access, 0);
+
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_new_key_cstring_t(&args, "name", service_name);
     amxc_var_add_new_key_cstring_t(&args, "importCB", "ImportTest");
     amxc_var_add_new_key_cstring_t(&args, "exportCB", "ExportTest");
+    amxc_var_add_new_key_cstring_t(&args, "ImportStatus", "None");
     expect_function_call(__wrap_amxm_execute_function);
     assert_int_equal(_RegisterService(NULL, NULL, &args, NULL), amxd_status_ok);
     pcm_wait_for_timer_event();
@@ -108,14 +115,13 @@ void test_can_register(UNUSED void** state) {
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, service_name);
     assert_non_null(service_obj);
-
     amxc_var_clean(&args);
 }
-
 
 void test_can_unregister(UNUSED void** state) {
     const char* const service_name = "PcmManagerTest";
     amxd_object_t* service_obj = NULL;
+    char* status = NULL;
     amxc_var_t args;
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
@@ -130,8 +136,12 @@ void test_can_unregister(UNUSED void** state) {
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, service_name);
-    assert_null(service_obj);
+    assert_non_null(service_obj);
+    pcm_handle_events();
+    status = amxd_object_get_cstring_t(service_obj, "ServiceStatus", NULL);
+    assert_string_equal(status, "Offline");
     amxc_var_clean(&args);
+    free(status);
 }
 
 void test_can_restore(UNUSED void** state) {
@@ -150,6 +160,7 @@ void test_can_restore(UNUSED void** state) {
 void test_service_backup_when_notified(UNUSED void** state) {
     const char* const service_name = "PcmManagerTest";
     amxd_object_t* service_obj = NULL;
+    amxd_object_t* pcm_obj = NULL;
     amxc_var_t args;
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
@@ -158,11 +169,26 @@ void test_service_backup_when_notified(UNUSED void** state) {
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, service_name);
+
+    pcm_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                "%s.Config",
+                                PCM_ROOT_OBJ);
     assert_non_null(service_obj);
-    expect_function_call(__wrap_amxm_execute_function);
+    assert_non_null(pcm_obj);
 
     assert_int_equal(_ServiceConfigurationChanged(NULL, NULL, &args, NULL), amxd_status_ok);
     pcm_wait_for_timer_event();
+
+    assert_int_equal(amxd_object_set_cstring_t(pcm_obj, "AutoSync", "ForceEnable"), amxd_status_ok);
+    expect_function_call(__wrap_amxm_execute_function);
+    assert_int_equal(_ServiceConfigurationChanged(NULL, NULL, &args, NULL), amxd_status_ok);
+    pcm_wait_for_timer_event();
+
+    assert_int_equal(amxd_object_set_cstring_t(pcm_obj, "AutoSync", "Enable"), amxd_status_ok);
+    expect_function_call(__wrap_amxm_execute_function);
+    assert_int_equal(_ServiceConfigurationChanged(NULL, NULL, &args, NULL), amxd_status_ok);
+    pcm_wait_for_timer_event();
+
     amxc_var_clean(&args);
 }
 
@@ -189,6 +215,74 @@ void test_check_import(UNUSED void** state) {
     assert_int_equal(_Import(NULL, NULL, &args, NULL), amxd_status_ok);
     encrypt_user_files = amxd_object_get_bool(pcm_security, "EncryptUserFile", NULL);
     assert_true(encrypt_user_files);
+
+    amxc_var_clean(&args);
+}
+
+void test_check_Backup(UNUSED void** state) {
+    const char* const service_name = "PcmManagerTest";
+    amxd_object_t* service_obj = NULL;
+    amxd_object_t* pcm_obj = NULL;
+    char* status = NULL;
+    amxc_var_t args;
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_new_key_cstring_t(&args, "name", service_name);
+
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                    "%s.Service.%s",
+                                    PCM_ROOT_OBJ, service_name);
+
+    expect_function_call(__wrap_amxm_execute_function);
+    assert_int_equal(_Backup(NULL, NULL, &args, NULL), amxd_status_ok);
+    pcm_wait_for_timer_event();
+
+    status = amxd_object_get_cstring_t(service_obj, "ImportStatus", NULL);
+    assert_string_equal(status, "Success");
+
+    free(status);
+    amxc_var_clean(&args);
+}
+
+void test_support_service_restart(UNUSED void** state) {
+    const char* const service_name = "PcmManagerTest";
+    amxd_object_t* service_obj = NULL;
+    amxc_var_t args;
+    char* status = NULL;
+
+
+    will_return(__wrap_access, 0);
+    will_return(__wrap_access, 0);
+
+    amxc_var_init(&args);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_new_key_cstring_t(&args, "name", service_name);
+    amxc_var_add_new_key_cstring_t(&args, "importCB", "ImportTest");
+    amxc_var_add_new_key_cstring_t(&args, "exportCB", "ExportTest");
+    amxc_var_add_new_key_cstring_t(&args, "ImportStatus", "Success");
+    assert_int_equal(_RegisterService(NULL, NULL, &args, NULL), amxd_status_ok);
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                    "%s.Service.%s",
+                                    PCM_ROOT_OBJ, service_name);
+    assert_non_null(service_obj);
+    status = amxd_object_get_cstring_t(service_obj, "ServiceStatus", NULL);
+    assert_string_equal(status, "Online");
+    free(status);
+
+    assert_int_equal(_UnregisterService(NULL, NULL, &args, NULL), amxd_status_ok);
+    pcm_handle_events();
+
+    status = amxd_object_get_cstring_t(service_obj, "ServiceStatus", NULL);
+    assert_string_equal(status, "Offline");
+    free(status);
+
+    assert_int_equal(_RegisterService(NULL, NULL, &args, NULL), amxd_status_ok);
+    pcm_handle_events();
+
+    status = amxd_object_get_cstring_t(service_obj, "ServiceStatus", NULL);
+    assert_string_equal(status, "Online");
+    free(status);
 
     amxc_var_clean(&args);
 }

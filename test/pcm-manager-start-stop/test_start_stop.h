@@ -67,6 +67,7 @@
 extern "C" {
 #endif
 
+
 int test_setup(void** state);
 int test_teardown(void** state);
 void test_dm_is_set(void** state);
@@ -75,6 +76,8 @@ void test_can_unregister(void** state);
 void test_can_restore(void** state);
 void test_service_backup_when_notified(void** state);
 void test_check_import(void** state);
+void test_check_Backup(void** state);
+void test_support_service_restart(void** state);
 
 #ifdef __cplusplus
 }

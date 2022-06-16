@@ -11,13 +11,13 @@
          *
          * @version 1.0
          */
-         object Service[] {
+         %persistent object Service[] {
             /**
              * Unique name of the service.
              *
              * @version 1.0
              */
-            %unique %key string Alias;
+            %persistent %unique %key string Alias;
 
             /**
              * Priority of the service, important for the order
@@ -26,7 +26,7 @@
              *
              * @version 1.0
              */
-            uint32 Order=0;
+            %persistent uint32 Order=0;
 
             /**
              * Function to be called on the service to import
@@ -46,10 +46,10 @@
 
             /**
              * Latest import status.
-             *
+             * Status is used to trigger auto-import after Upgrade.
              * @version 1.0
              */
-             string ImportStatus {
+             %persistent string ImportStatus {
                  on action validate call check_enum ["None", "Success", "Error"];
                  default "None";
              }
@@ -63,6 +63,16 @@
                  on action validate call check_enum ["None", "Success", "Error"];
                  default "None";
              }
+
+             /**
+              * Service status. Online when Register call was executed by service in current runtime session
+              *
+              * @version 1.0
+              */
+              string ServiceStatus {
+                  on action validate call check_enum ["Offline","Online"];
+                  default "Offline";
+              }
         }
     }
 }

@@ -30,6 +30,20 @@
                     default false;
                 }
             }
+            /**
+             * Control of auto synchronization logic.
+             * If Enabled all plugins with config item `AutoSync` == true will
+             * notify when flagged parameters will be change.
+             * When configured to ForceEnable `AutoSync` config item is ignored and
+             * notification is launched for all plugins.
+             *
+             * @version 1.0
+             */
+            %persistent string AutoSync {
+                on action validate call check_enum ["Disable", "Enable", "ForceEnable"];
+                userflags %upc;
+                default "Disable";
+            }
         }
     }
 }

@@ -5,6 +5,8 @@ SOURCES += $(wildcard ./*.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 WRAP_FUNC=-Wl,--wrap=
-MOCK_WRAP =  amxm_execute_function
+MOCK_WRAP =  amxm_execute_function \
+			 amxo_parser_save_object \
+			 access
 
 include ../test_targets.mk

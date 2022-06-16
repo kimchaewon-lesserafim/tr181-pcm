@@ -91,8 +91,13 @@
 static pcm_app_t pcm;
 static amxc_llist_t scheduled_backups;
 
+typedef enum {
+    Disable = 0,
+    Enable = 1,
+    ForceEnable = 2
+} pcm_auto_sync_t;
+
 static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser);
-static void pcm_backup_if_new(const char* service);
 static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser);
 static void pcm_cleanup(void);
 static amxd_status_t pcm_backup_service(amxd_object_t* service);
@@ -103,6 +108,15 @@ static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const back
 static void pcm_backup_file_path(const char* service, amxc_var_t* const args);
 static amxd_object_t* pcm_get_service(const char* name);
 static void pcm_backup_scheduled_services(amxp_timer_t* timer, void* priv);
+static int pcm_get_auto_sync_mode(void);
+static bool pcm_backup_file_exist(const char* path);
+static bool pcm_should_restore(const char* name);
+static amxd_status_t pcm_mark_service_action(const char* name, const char* action, const char* state);
+static bool pcm_service_exist(const char* service);
+static amxd_status_t pcm_add_instance(const char* service, const amxc_var_t* parameters);
+static amxd_status_t pcm_fill_object_parameters(const char* mode, amxd_trans_t* trans, const amxc_var_t* parameters);
+static amxd_status_t pcm_update_instance(const char* service, const char* mode, const amxc_var_t* parameters);
+static pcm_auto_sync_t pcm_auto_sync_from_string(const char* mode);
 
 const char* pcm_root_object(void) {
     return amxc_string_get(pcm.root_object, 0);
@@ -155,58 +169,53 @@ int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
 amxd_status_t _RegisterService(UNUSED amxd_object_t* object,
                                UNUSED amxd_function_t* func,
                                amxc_var_t* args,
-                               UNUSED amxc_var_t* ret) {
-    amxd_trans_t trans;
+                               amxc_var_t* ret) {
+
     const cstring_t name = NULL;
-    amxd_status_t status = amxd_trans_init(&trans);
-    amxc_var_t* order = NULL;
-    when_failed(status, exit);
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_var_t serv;
+    const char* path = NULL;
+
     when_null(args, exit);
-
     name = GETP_CHAR(args, "name");
-    status = amxd_trans_select_pathf(&trans, "%s.Service.", pcm_root_object());
-    when_failed(status, exit);
+    amxc_var_init(&serv);
+    amxc_var_set_type(&serv, AMXC_VAR_ID_HTABLE);
+    pcm_backup_file_path(name, &serv);
+    path = GETP_CHAR(&serv, "name");
 
-    status = amxd_trans_add_inst(&trans, 0, name);
-    when_failed(status, exit);
-    status &= amxd_trans_set_param(&trans, "ImportCallback",
-                                   GETP_ARG(args, "importCB"));
-    status &= amxd_trans_set_param(&trans, "ExportCallback",
-                                   GETP_ARG(args, "exportCB"));
-    order = GETP_ARG(args, "order");
-    if(NULL != order) {
-        status &= amxd_trans_set_param(&trans, "Order", order);
+    amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(int32_t, ret, "mode", pcm_get_auto_sync_mode());
+    if(pcm_service_exist(name)) {
+        status = pcm_update_instance(name, "Online", args);
+        SAH_TRACEZ_INFO(ME, "%s is back Online", name);
+    } else {
+        when_failed(pcm_add_instance(name, args), exit);
+        SAH_TRACEZ_INFO(ME, "Register service %s", name);
+        status = amxd_status_ok;
     }
 
-    when_failed(status, exit);
-    SAH_TRACEZ_INFO(ME, "Register service %s", name);
-    status = amxd_trans_apply(&trans, pcm_get_dm());
+    if(pcm_backup_file_exist(path) && pcm_should_restore(name)) {
+        SAH_TRACEZ_INFO(ME, "Loading Backup for %s", name);
+        when_failed(pcm_load_backup(name, ret), exit);
+        status = pcm_mark_service_action(name, "ImportStatus", "Success");
 
-    pcm_backup_if_new(name);
+    }
+
 exit:
-    amxd_trans_clean(&trans);
+    amxc_var_clean(&serv);
     return status;
 }
+
 
 amxd_status_t _UnregisterService(UNUSED amxd_object_t* object,
                                  UNUSED amxd_function_t* func,
                                  amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
-    amxd_trans_t trans;
     const char* name = GETP_CHAR(args, "name");
-    amxd_status_t status = amxd_trans_init(&trans);
-    when_failed(status, exit);
+    amxd_status_t status = amxd_status_unknown_error;
 
-    status = amxd_trans_select_pathf(&trans, "%s.Service.", pcm_root_object());
-    when_failed(status, exit);
-
-    status = amxd_trans_del_inst(&trans, 0, name);
-    when_failed(status, exit);
     SAH_TRACEZ_INFO(ME, "Unregister service %s", name);
-    status = amxd_trans_apply(&trans, pcm_get_dm());
-
-exit:
-    amxd_trans_clean(&trans);
+    status = pcm_update_instance(name, "Offline", NULL);
     return status;
 }
 
@@ -217,10 +226,14 @@ amxd_status_t _ServiceConfigurationChanged(UNUSED amxd_object_t* object,
     amxd_status_t status = amxd_status_unknown_error;
     const char* name = GETP_CHAR(args, "name");
 
-    when_str_empty(name, exit);
-    SAH_TRACEZ_INFO(ME, "Configuration changed for %s. Schedule import", name);
-    status = (NULL != amxc_llist_add_string(&scheduled_backups, name)) ? amxd_status_ok : amxd_status_unknown_error;
-
+    int mode = pcm_get_auto_sync_mode();
+    if(0 == mode) {
+        status = amxd_status_ok;
+    } else {
+        when_str_empty(name, exit);
+        SAH_TRACEZ_INFO(ME, "Configuration changed for %s. Schedule import", name);
+        status = (NULL != amxc_llist_add_string(&scheduled_backups, name)) ? amxd_status_ok : amxd_status_unknown_error;
+    }
 exit:
 
     return status;
@@ -396,10 +409,12 @@ static amxd_status_t pcm_backup_service(amxd_object_t* service) {
     amxb_rc = amxb_call(ctx, service_name, export, NULL, &ret, 5);
     if(AMXB_STATUS_OK != amxb_rc) {
         SAH_TRACEZ_ERROR(ME, "Export %s function call failed on service %s [ret = %d]", export, service_name, amxb_rc);
+        rc = pcm_mark_service_action(service_name, "ExportStatus", "Error");
         goto exit;
     }
 
     rc = pcm_store_backup(service_name, &ret);
+    pcm_mark_service_action(service_name, "ExportStatus", "Success");
 
 exit:
     free(service_name);
@@ -433,7 +448,7 @@ static amxd_status_t pcm_restore_service(amxd_object_t* service) {
         goto exit;
     }
 
-    rc = amxd_status_ok;
+    rc = pcm_mark_service_action(service_name, "ImportStatus", "Success");
 
 exit:
     free(service_name);
@@ -470,6 +485,7 @@ static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* con
     if(0 != amxm_execute_function(pcm_ctrl, MOD_PCM_CTRL, "store-backup", &data, &ret)) {
         rc = amxd_status_invalid_function;
         SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function store-backup", pcm_ctrl);
+        pcm_mark_service_action(service, "ExportStatus", "Error");
     }
 
 exit:
@@ -494,6 +510,7 @@ static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const back
     if(0 != amxm_execute_function(pcm_ctrl, MOD_PCM_CTRL, "load-backup", &data, backup)) {
         rc = amxd_status_invalid_function;
         SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function load-backup", pcm_ctrl);
+        pcm_mark_service_action(service, "ImportStatus", "Error");
     }
 
 exit:
@@ -545,21 +562,158 @@ exit:
     return service;
 }
 
-static void pcm_backup_if_new(const char* service) {
-    amxc_var_t serv;
-    const char* path = NULL;
+static bool pcm_backup_file_exist(const char* path) {
+    bool rc = false;
+    when_str_empty(path, exit);
 
-    amxc_var_init(&serv);
-    amxc_var_set_type(&serv, AMXC_VAR_ID_HTABLE);
+    rc = (0 == access(path, F_OK));
 
-    pcm_backup_file_path(service, &serv);
-    path = GETP_CHAR(&serv, "name");
+exit:
+    return rc;
+}
 
-    if((NULL != path) && (0 != access(path, F_OK))) {
-        SAH_TRACEZ_INFO(ME, "No stored configuration for new service %s. Backup it", service);
-        amxc_llist_add_string(&scheduled_backups, service);
+static int pcm_get_auto_sync_mode(void) {
+    amxd_object_t* config = amxd_dm_findf(pcm_get_dm(), "%s.Config", pcm_root_object());
+    int mode = 0;
+    char* mode_str = NULL;
+
+    when_null(config, exit);
+
+    mode_str = amxd_object_get_cstring_t(config, "AutoSync", NULL);
+    when_str_empty(mode_str, exit);
+
+    SAH_TRACEZ_INFO(ME, "AutoSync import mode %s", mode_str);
+
+    mode = (int) pcm_auto_sync_from_string(mode_str);
+
+exit:
+    free(mode_str);
+    return mode;
+}
+
+static bool pcm_should_restore(const char* name) {
+    amxd_object_t* service = pcm_get_service(name);
+    bool import_on_register = false;
+    char* ImportStatus = NULL;
+    when_null(service, exit);
+    ImportStatus = amxd_object_get_cstring_t(service, "ImportStatus", NULL);
+
+    when_str_empty(ImportStatus, exit);
+
+    SAH_TRACEZ_INFO(ME, "ImportStatus == %s", ImportStatus);
+
+    if(strcmp("None", ImportStatus) == 0) {
+        import_on_register = true;
     }
-    amxc_var_clean(&serv);
+
+exit:
+    free(ImportStatus);
+    return import_on_register;
+}
+
+static amxd_status_t pcm_mark_service_action(const char* name, const char* action, const char* state) {
+    amxd_object_t* service = pcm_get_service(name);
+    amxd_status_t rc = amxd_status_unknown_error;
+    when_null(service, exit);
+    rc = amxd_object_set_cstring_t(service, action, state);
+    SAH_TRACEZ_INFO(ME, "Changing importStatus to Done");
+
+exit:
+    return rc;
+}
+
+static bool pcm_service_exist(const char* service) {
+    bool rc = false;
+    amxd_object_t* instance = NULL;
+
+    when_str_empty(service, exit);
+
+    instance = amxd_dm_findf(pcm_get_dm(), "%s.Service.%s", pcm_root_object(), service);
+    rc = NULL != instance;
+
+exit:
+    return rc;
+}
+
+static amxd_status_t pcm_fill_object_parameters(const char* mode, amxd_trans_t* trans, const amxc_var_t* parameters) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    amxc_var_t* order = NULL;
+
+    when_str_empty(mode, exit);
+    when_null(trans, exit);
+
+    when_failed(amxd_trans_set_cstring_t(trans, "ServiceStatus", mode), exit);
+    rc = amxd_status_ok;
+    if(NULL != parameters) {
+        rc &= amxd_trans_set_param(trans, "ImportCallback",
+                                   GETP_ARG(parameters, "importCB"));
+        rc &= amxd_trans_set_param(trans, "ExportCallback",
+                                   GETP_ARG(parameters, "exportCB"));
+        order = GETP_ARG(parameters, "order");
+        if(NULL != order) {
+            rc &= amxd_trans_set_param(trans, "Order", order);
+        }
+    }
+
+exit:
+    return rc;
+}
+
+static amxd_status_t pcm_update_instance(const char* service, const char* mode, const amxc_var_t* parameters) {
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_trans_init(&trans);
+    amxd_object_t* object = NULL;
+
+    when_str_empty(service, exit);
+
+    object = amxd_dm_findf(pcm_get_dm(), "%s.Service.%s", pcm_root_object(), service);
+    when_null(object, exit);
+
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    status = amxd_trans_select_object(&trans, object);
+    when_failed(status, exit);
+
+    status = pcm_fill_object_parameters(mode, &trans, parameters);
+    when_failed(status, exit);
+
+    status = amxd_trans_apply(&trans, pcm_get_dm());
+
+exit:
+    amxd_trans_clean(&trans);
+    return status;
+}
+
+static amxd_status_t pcm_add_instance(const char* service, const amxc_var_t* parameters) {
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_trans_init(&trans);
+
+    when_str_empty(service, exit);
+
+    status = amxd_trans_select_pathf(&trans, "%s.Service.", pcm_root_object());
+    when_failed(status, exit);
+
+    when_failed(amxd_trans_add_inst(&trans, 0, service), exit);
+    when_failed(pcm_fill_object_parameters("Online", &trans, parameters), exit);
+
+    status = amxd_trans_apply(&trans, pcm_get_dm());
+
+exit:
+    amxd_trans_clean(&trans);
+    return status;
+}
+
+static pcm_auto_sync_t pcm_auto_sync_from_string(const char* mode) {
+    when_str_empty(mode, exit);
+
+    if(strcmp("Enable", mode) == 0) {
+        return Enable;
+    }
+
+    if(strcmp("ForceEnable", mode) == 0) {
+        return ForceEnable;
+    }
+exit:
+    return Disable;
 }
 
 #undef ME
