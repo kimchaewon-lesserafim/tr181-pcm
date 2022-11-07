@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.1 - 2022-11-07(12:19:51 +0000)
+
+### Fixes
+
+- gcc 11.2.0 linker cannot find -lsahtrace
+
 ## Release v0.6.0 - 2022-06-16(06:46:04 +0000)
 
 ### New

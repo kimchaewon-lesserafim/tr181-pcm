@@ -1,3 +1,9 @@
+pcm-manager (0.6.1) unstable; urgency=medium
+
+  * gcc 11.2.0 linker cannot find -lsahtrace
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 07 Nov 2022 12:19:52 +0000
+
 pcm-manager (0.6.0) unstable; urgency=medium
 
   * [PCM] PCM-Manager support restore on register and auto sync ctrl
