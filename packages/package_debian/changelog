@@ -1,3 +1,9 @@
+pcm-manager (0.6.2) unstable; urgency=medium
+
+  * [Config] coredump generation should be configurable
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 09 Dec 2022 09:30:02 +0000
+
 pcm-manager (0.6.1) unstable; urgency=medium
 
   * gcc 11.2.0 linker cannot find -lsahtrace
