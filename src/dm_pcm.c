@@ -527,13 +527,15 @@ static const char* pcm_get_ctrl(void) {
 
 static void pcm_backup_file_path(const char* service, amxc_var_t* const args) {
     amxc_string_t path;
+    amxc_var_t* tmp = NULL;
 
     amxc_string_init(&path, 0);
     when_str_empty(service, exit);
     when_null(args, exit);
 
     amxc_string_setf(&path, "%s/%s.json", pcm_get_store_path(), service);
-    amxc_var_add_key(cstring_t, args, "name", amxc_string_get(&path, 0));
+    tmp = amxc_var_add_new_key(args, "name");
+    amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&path));
 
 exit:
     amxc_string_clean(&path);
