@@ -94,8 +94,8 @@ int test_setup(UNUSED void** state) {
 }
 
 int test_teardown(UNUSED void** state) {
-    assert_int_equal(0, system(REMOVE_ROOT));
     assert_true(directory_exist(TEST_ROOT_DIR));
+    assert_int_equal(0, system(REMOVE_ROOT));
     return 0;
 }
 
