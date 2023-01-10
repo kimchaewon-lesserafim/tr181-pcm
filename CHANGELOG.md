@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.4 - 2023-01-10(10:00:54 +0000)
+
+### Fixes
+
+- [tr181-pcm] unit test teardown has error
+
 ## Release v0.6.3 - 2023-01-09(10:16:04 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+pcm-manager (0.6.4) unstable; urgency=medium
+
+  * [tr181-pcm] unit test teardown has error
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 10 Jan 2023 10:00:54 +0000
+
 pcm-manager (0.6.3) unstable; urgency=medium
 
   * avoidable copies of strings, htables and lists
