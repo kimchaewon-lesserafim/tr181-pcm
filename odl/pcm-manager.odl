@@ -37,7 +37,7 @@
 }
 
 import "${name}.so" as "${name}";
-include "mod_sahtrace.odl";
+#include "mod_sahtrace.odl";
 
 include "${definition_file}";
 
@@ -45,4 +45,4 @@ include "${definition_file}";
     entry-point pcm-manager.pcm_main;
 }
 
-include "mod_pcm_svc.odl";
+#include "mod_pcm_svc.odl";
