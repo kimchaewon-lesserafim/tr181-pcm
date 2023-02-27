@@ -1,3 +1,9 @@
+pcm-manager (0.6.5) unstable; urgency=medium
+
+  * [PCM] modify user flag "usersettings" to "usersetting"
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 27 Feb 2023 09:52:47 +0000
+
 pcm-manager (0.6.4) unstable; urgency=medium
 
   * [tr181-pcm] unit test teardown has error

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.5 - 2023-02-27(09:52:47 +0000)
+
+### Fixes
+
+- [PCM] modify user flag "usersettings" to "usersetting"
+
 ## Release v0.6.4 - 2023-01-10(10:00:54 +0000)
 
 ### Fixes
