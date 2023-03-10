@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.0 - 2023-03-10(14:09:32 +0000)
+
+### New
+
+- [mod-pcm-svc] Migrate the mod_bart_svc to the mod_pcm_svc module
+
 ## Release v0.6.5 - 2023-02-27(09:52:47 +0000)
 
 ### Fixes

@@ -1,3 +1,9 @@
+pcm-manager (0.7.0) unstable; urgency=medium
+
+  * [mod-pcm-svc] Migrate the mod_bart_svc to the mod_pcm_svc module
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 10 Mar 2023 14:09:32 +0000
+
 pcm-manager (0.6.5) unstable; urgency=medium
 
   * [PCM] modify user flag "usersettings" to "usersetting"
