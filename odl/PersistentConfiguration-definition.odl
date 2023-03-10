@@ -63,32 +63,27 @@
        void Restore();
 
       /**
-       * Register a new service to the backup/restore service.
-       * Parameters:
-       * - name: unique name of the service
-       * - order: priority in which the import/export needs to be executed
-       * - importCB: callback to be used on the import of the service
-       * - exportCB: callback to be used on the export of the service
-       * Return:
-       * - mode: AutoSync mode value -> PersistentConfiguration.Config.AutoSync
-       * - content [optional] - Stored configuration for this service.
-       *                        Provided only after update
-       *                        ->  PersistentConfiguration.ImportCtrl.ImportOnRegister == true
-       * @version 1.0
-       */
-       htable RegisterService(%in %mandatory string name,
-                            %in uint32 order,
-                            %in string importCB = "Import",
-                            %in string exportCB = "Export");
-
-      /**
-       * Unregister a previously registered server from the backup/restore service.
-       * Parameters
-       * - name: unique name of the service
+       * Register a new service to PCM.
+       * @param name unique name of the service.
+       * @param order priority in which the import/export needs to be executed. FIXME Really required?
+       * @param data registration data
+       * 
+       * @error service already registered, invalid parameter,
+       * @return void
        *
        * @version 1.0
        */
-       void UnregisterService(%in %mandatory string name);
+       void registerSvc(%in %mandatory string name,%in %mandatory variant data);
+
+      /**
+       * Unregister an existing service to PCM
+       * @param name unique name of the service.
+       *
+       * @error service was not registered, invalid parameter,
+       * @return void
+       */
+       void unregisterSvc(%in %mandatory string name);
+
 
        /**
         * Register service configuration change notification

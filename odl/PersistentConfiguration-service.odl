@@ -20,6 +20,13 @@
             %persistent %unique %key string Alias;
 
             /**
+            * Unique Name of the service, must be the name of the Root object of the service
+            *
+            * @version V10.0
+            */
+            %persistent string Name;
+
+            /**
              * Priority of the service, important for the order
              * in which to import the configuration.
              * The lower the order the higher the priority.

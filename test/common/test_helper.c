@@ -117,8 +117,8 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     root_obj = amxd_dm_get_root(dm);
     assert_non_null(root_obj);
 
-    assert_int_equal(amxo_resolver_ftab_add(parser, "RegisterService", AMXO_FUNC(_RegisterService)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "UnregisterService", AMXO_FUNC(_UnregisterService)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "registerSvc", AMXO_FUNC(_registerSvc)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "unregisterSvc", AMXO_FUNC(_unregisterSvc)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "ServiceConfigurationChanged", AMXO_FUNC(_ServiceConfigurationChanged)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "check_is_empty_or_in", AMXO_FUNC(_check_is_empty_or_in)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Import", AMXO_FUNC(_Import)), 0);

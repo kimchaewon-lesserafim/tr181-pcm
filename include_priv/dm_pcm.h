@@ -107,15 +107,15 @@ amxb_bus_ctx_t* PRIVATE pcm_get_context(void);
 
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
-amxd_status_t _RegisterService(amxd_object_t* object,
-                               amxd_function_t* func,
-                               amxc_var_t* args,
-                               amxc_var_t* ret);
+amxd_status_t _registerSvc(amxd_object_t* object,
+                           amxd_function_t* func,
+                           amxc_var_t* args,
+                           amxc_var_t* ret);
 
-amxd_status_t _UnregisterService(amxd_object_t* object,
-                                 amxd_function_t* func,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret);
+amxd_status_t _unregisterSvc(amxd_object_t* object,
+                             amxd_function_t* func,
+                             amxc_var_t* args,
+                             amxc_var_t* ret);
 
 amxd_status_t _ServiceConfigurationChanged(amxd_object_t* object,
                                            amxd_function_t* func,

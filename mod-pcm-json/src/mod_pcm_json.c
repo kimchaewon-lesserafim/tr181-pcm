@@ -191,7 +191,7 @@ static amxd_status_t pcm_read_variant(const char* in_file, amxc_var_t* const con
     var = amxj_reader_result(reader);
     when_null(var, exit);
 
-    data = amxc_var_add_key(amxc_htable_t, content, "content", NULL);
+    data = amxc_var_add_key(amxc_htable_t, content, "data", NULL);
     rc = amxc_var_copy(data, var);
 
     if(amxd_status_ok != rc) {

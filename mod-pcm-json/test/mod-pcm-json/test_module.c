@@ -193,7 +193,7 @@ void test_can_load_variant(UNUSED void** state) {
     assert_int_equal(0, pcm_load_json(NULL, &args, &ret));
 
     test_fill_content(&reference);
-    content = amxc_var_get_path(&ret, "content", AMXC_VAR_FLAG_DEFAULT);
+    content = amxc_var_get_path(&ret, "data", AMXC_VAR_FLAG_DEFAULT);
     assert_non_null(content);
 
     assert_int_equal(amxc_htable_size(amxc_var_constcast(amxc_htable_t, content)),

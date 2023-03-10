@@ -4,3 +4,5 @@ compile_commands.json
 *.deb
 .clangd/
 run_test
+exported_variant.json
+openwrt/
