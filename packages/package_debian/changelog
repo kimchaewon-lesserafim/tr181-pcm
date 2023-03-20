@@ -1,3 +1,9 @@
+pcm-manager (0.7.1) unstable; urgency=medium
+
+  * [Config] enable configurable coredump generation
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 20 Mar 2023 09:50:42 +0000
+
 pcm-manager (0.7.0) unstable; urgency=medium
 
   * [mod-pcm-svc] Migrate the mod_bart_svc to the mod_pcm_svc module
