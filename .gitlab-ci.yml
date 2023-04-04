@@ -1,5 +1,5 @@
 variables:
-  BUILD_DEPS: libamxb libamxc libamxp libamxd libamxo libamxm libamxj sah-lib-sahtrace-dev
+  BUILD_DEPS: libamxb libamxc libamxp libamxd libamxo libamxm libamxj sah-lib-sahtrace-dev libxml2-dev
   BUILD_TARGET: pcm-manager
   PC_GPLUSPLUS: "off"
 

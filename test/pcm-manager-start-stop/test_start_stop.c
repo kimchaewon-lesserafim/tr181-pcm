@@ -307,6 +307,46 @@ void test_support_service_restart(UNUSED void** state) {
     amxc_var_clean(&args);
 }
 
+void test_change_backup_file_type(UNUSED void** state) {
+    amxd_trans_t trans;
+    char* controller_str = NULL;
+    amxd_object_t* pcm_obj = NULL;
+
+    pcm_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()), PCM_ROOT_OBJ);
+    assert_non_null(pcm_obj);
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "%s.Config.", PCM_ROOT_OBJ);
+    amxd_trans_set_value(cstring_t, &trans, "BackupFileType", "XML");
+    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
+    pcm_handle_events();
+    amxd_trans_clean(&trans);
+    controller_str = amxd_object_get_cstring_t(pcm_obj, "Controller", NULL);
+    assert_string_equal(controller_str, "mod-pcm-xml");
+    free(controller_str);
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "%s.Config.", PCM_ROOT_OBJ);
+    amxd_trans_set_value(cstring_t, &trans, "BackupFileType", "JSON");
+    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
+    pcm_handle_events();
+    amxd_trans_clean(&trans);
+    controller_str = amxd_object_get_cstring_t(pcm_obj, "Controller", NULL);
+    assert_string_equal(controller_str, "mod-pcm-json");
+    free(controller_str);
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "%s.Config.", PCM_ROOT_OBJ);
+    amxd_trans_set_value(cstring_t, &trans, "BackupFileType", "XML");
+    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
+    pcm_handle_events();
+    amxd_trans_clean(&trans);
+    controller_str = amxd_object_get_cstring_t(pcm_obj, "Controller", NULL);
+    assert_string_equal(controller_str, "mod-pcm-xml");
+    free(controller_str);
+
+}
+
 static amxd_dm_t* test_pcm_get_dm(void) {
     return test_env.dm;
 }

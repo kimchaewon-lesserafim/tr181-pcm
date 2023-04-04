@@ -91,6 +91,13 @@ typedef struct  {
     amxp_timer_t* scheduler;
 } pcm_app_t;
 
+typedef enum {
+    pcm_filetype_json = 0,            /*JSON filetype*/
+    pcm_filetype_xml,                 /*XML filetype*/
+} pcm_filetype_t;
+
+#define pcm_mod_max    (pcm_filetype_xml + 1)      /* Last pcm_filetype_t plus one */
+
 const char* pcm_root_object(void);
 
 amxd_dm_t* PRIVATE pcm_get_dm(void);
@@ -104,6 +111,14 @@ const char* PRIVATE pcm_get_store_path(void);
 const char* PRIVATE pcm_get_modules_path(void);
 
 amxb_bus_ctx_t* PRIVATE pcm_get_context(void);
+
+const char* PRIVATE pcm_get_ctrl(void);
+
+amxd_object_t* PRIVATE pcm_get_service(const char* name);
+
+void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args);
+
+pcm_filetype_t PRIVATE pcm_get_file_type(void);
 
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 

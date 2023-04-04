@@ -144,7 +144,7 @@ static AMXM_CONSTRUCTOR pcm_json_start(void) {
     amxm_module_t* mod = NULL;
     pcm.so = amxm_so_get_current();
 
-    amxm_module_register(&mod, pcm.so, MOD_PCM_CTRL);
+    amxm_module_register(&mod, pcm.so, MOD_PCM_JSON);
     amxm_module_add_function(mod, "load-backup", pcm_load_json);
     amxm_module_add_function(mod, "store-backup", pcm_store_json);
 

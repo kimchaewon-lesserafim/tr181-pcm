@@ -68,7 +68,6 @@ extern "C" {
 
 #define PCM_CTRL    "Controller"
 #define MOD_DM_MNGR     "dm-mngr"
-#define MOD_PCM_CTRL "pcm-ctrl"
 
 
 int PRIVATE pcm_dm_mngr_init(void);

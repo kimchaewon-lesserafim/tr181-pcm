@@ -71,7 +71,7 @@ extern "C" {
 #include <amxm/amxm.h>
 
 #define MOD_DM_MNGR     "dm-mngr"
-#define MOD_PCM_CTRL    "pcm-ctrl"
+#define MOD_PCM_JSON    "pcm-ctrl-json"
 #define PARAMS          "parameters"
 
 int pcm_store_json(const char* function_name,

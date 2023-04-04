@@ -1,0 +1,249 @@
+/****************************************************************************
+**
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxm/amxm.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
+#include <malloc.h>
+#include <string.h>
+
+#include "dm_pcm_service.h"
+#include "dm_pcm.h"
+#include "dm_pcm_mngr.h"
+
+#define ME "pcm"
+
+static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store);
+static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup);
+static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
+
+amxd_status_t pcm_backup_service(amxd_object_t* service) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    char* service_name = amxd_object_get_cstring_t(service, "Name", NULL);
+    char* name = amxd_object_get_cstring_t(service, "Alias", NULL);
+    char* export = amxd_object_get_cstring_t(service, "ExportCallback", NULL);
+    char* service_status = amxd_object_get_cstring_t(service, "ServiceStatus", NULL);
+    const char* path = NULL;
+    amxc_var_t ret;
+    amxc_var_t exp_data;
+    amxb_bus_ctx_t* ctx = NULL;
+
+    amxc_var_init(&ret);
+    amxc_var_init(&exp_data);
+    amxc_var_set_type(&exp_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(amxc_htable_t, &exp_data, "data", NULL);
+
+    when_str_empty(service_name, exit);
+    when_str_empty(export, exit);
+    when_str_empty(service_status, exit);
+    when_str_empty(name, exit);
+
+    //Just skip the Service if it is Offline.
+    when_true_status(strcmp(service_status, "Offline") == 0, exit, rc = amxd_status_ok);
+    SAH_TRACEZ_INFO(ME, "Backup service %s with export function %s", service_name, export);
+
+    ctx = amxb_be_who_has(service_name);
+    when_null(ctx, exit);
+
+    if(AMXB_STATUS_OK != amxb_call(ctx, service_name, export, NULL, &ret, 5)) {
+        SAH_TRACEZ_ERROR(ME, "Export %s function call failed on service %s", export, service_name);
+        pcm_mark_service_action(name, "ExportStatus", "Error");
+        rc = amxd_status_unknown_error;
+        goto exit;
+    }
+
+    path = (strcmp(name, "pcm-manager") == 0) ? "1." : "1.args";
+    amxc_var_copy(&exp_data, amxc_var_get_path(&ret, path, AMXC_VAR_FLAG_DEFAULT));
+    rc = pcm_store_backup(name, &exp_data);
+
+exit:
+    free(service_name);
+    free(export);
+    free(name);
+    free(service_status);
+    amxc_var_clean(&exp_data);
+    amxc_var_clean(&ret);
+    return rc;
+}
+
+amxd_status_t pcm_restore_service(amxd_object_t* service) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    char* service_name = amxd_object_get_cstring_t(service, "Name", NULL);
+    char* import = amxd_object_get_cstring_t(service, "ImportCallback", NULL);
+    char* name = amxd_object_get_cstring_t(service, "Alias", NULL);
+    char* service_status = amxd_object_get_cstring_t(service, "ServiceStatus", NULL);
+    amxc_var_t backup;
+    amxc_var_t ret;
+    amxb_bus_ctx_t* ctx = NULL;
+
+    amxc_var_init(&backup);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&backup, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(&ret, AMXC_VAR_ID_HTABLE);
+
+    when_str_empty(service_name, exit);
+    when_str_empty(import, exit);
+    when_str_empty(name, exit);
+    when_str_empty(service_status, exit);
+
+    //Just skip the Service if it is Offline.
+    when_true_status(strcmp(service_status, "Offline") == 0, exit, rc = amxd_status_ok);
+
+    ctx = amxb_be_who_has(service_name);
+    when_null(ctx, exit);
+
+    when_failed(pcm_load_backup(name, &backup), exit);
+    if(AMXB_STATUS_OK != amxb_call(ctx, service_name, import, &backup, &ret, 5)) {
+        SAH_TRACEZ_ERROR(ME, "Execute %s on service %s failed", import, service_name);
+        pcm_mark_service_action(name, "ImportStatus", "Error");
+        rc = amxd_status_unknown_error;
+        goto exit;
+    }
+
+    rc = pcm_mark_service_action(name, "ImportStatus", "Success");
+
+exit:
+    free(service_name);
+    free(import);
+    free(name);
+    free(service_status);
+    amxc_var_clean(&backup);
+    amxc_var_clean(&ret);
+    return rc;
+}
+
+amxd_status_t pcm_mark_service_action(const char* name, const char* action, const char* state) {
+    amxd_object_t* service = pcm_get_service(name);
+    amxd_status_t rc = amxd_status_unknown_error;
+    when_null(service, exit);
+    rc = amxd_object_set_cstring_t(service, action, state);
+    SAH_TRACEZ_INFO(ME, "Changing importStatus to Done");
+
+exit:
+    return rc;
+}
+
+static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    const char* pcm_ctrl = pcm_get_ctrl();
+    amxc_var_t data;
+    amxc_var_t ret;
+    amxc_var_t* content = NULL;
+    amxc_var_t* content_to_store = NULL;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+
+    when_str_empty(service, exit);
+    when_str_empty(pcm_ctrl, exit);
+    when_null(to_store, exit);
+
+    content_to_store = amxc_var_get_first(to_store);
+    when_null(content_to_store, exit);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    pcm_backup_file_path(service, &data);
+    amxc_var_add_key(bool, &data, "beautify", true);
+    content = amxc_var_add_key(amxc_htable_t, &data, "content", NULL);
+    amxc_var_move(content, content_to_store);
+
+    if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "store-backup", &data, &ret)) {
+        rc = amxd_status_invalid_function;
+        SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function store-backup", pcm_ctrl);
+        pcm_mark_service_action(service, "ExportStatus", "Error");
+        goto exit;
+    }
+    pcm_mark_service_action(service, "ExportStatus", "Success");
+    rc = amxd_status_ok;
+
+exit:
+    amxc_var_clean(&ret);
+    amxc_var_clean(&data);
+    return rc;
+}
+
+static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    const char* pcm_ctrl = pcm_get_ctrl();
+    amxc_var_t data;
+
+    amxc_var_init(&data);
+    when_str_empty(service, exit);
+    when_str_empty(pcm_ctrl, exit);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    pcm_backup_file_path(service, &data);
+    rc = amxd_status_ok;
+
+    if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "load-backup", &data, backup)) {
+        rc = amxd_status_invalid_function;
+        SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function load-backup", pcm_ctrl);
+        pcm_mark_service_action(service, "ImportStatus", "Error");
+    }
+
+exit:
+    amxc_var_clean(&data);
+    return rc;
+}

@@ -5,4 +5,6 @@ compile_commands.json
 .clangd/
 run_test
 exported_variant.json
+exported_variant.xml
 openwrt/
+.vscode

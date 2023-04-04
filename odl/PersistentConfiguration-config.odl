@@ -44,6 +44,16 @@
                 userflags %upc;
                 default "Disable";
             }
+            /**
+             * Defines the type of the backup files.
+             * Choose between JSON and XML. The default filetype is JSON
+             *
+             * @version 1.0
+             */
+            %persistent string BackupFileType {
+                on action validate call check_enum ["JSON", "XML"];
+                default "JSON";
+            }
         }
     }
 }

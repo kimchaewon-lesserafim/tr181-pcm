@@ -7,7 +7,7 @@
 %define {
     %persistent object '${prefix_}PersistentConfiguration' {
 
-       %protected %read-only csv_string SupportedControllers = "mod-pcm-json";
+       %protected %read-only csv_string SupportedControllers = "mod-pcm-json,mod-pcm-xml";
 
        %protected string Controller = "mod-pcm-json" {
             on action validate call check_is_empty_or_in "${prefix_}PersistentConfiguration.SupportedControllers";
@@ -98,3 +98,10 @@
 
 include "PersistentConfiguration-service.odl";
 include "PersistentConfiguration-config.odl";
+
+%populate {
+    on event "dm:object-changed" call pcm_backup_file_type_changed
+        filter 'path == "${prefix_}PersistentConfiguration.Config." and
+        contains("parameters.BackupFileType")';
+
+}

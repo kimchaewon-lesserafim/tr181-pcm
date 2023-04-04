@@ -22,11 +22,13 @@ endef
 all:
 	$(MAKE) -C src all
 	$(MAKE) -C mod-pcm-json/src all
+	$(MAKE) -C mod-pcm-xml/src all
 
 clean:
 	$(MAKE) -C src clean
 	$(MAKE) -C test clean
 	$(MAKE) -C mod-pcm-json/src clean
+	$(MAKE) -C mod-pcm-xml/src clean
 
 install: all
 	$(INSTALL) -D -p -m 0644 odl/pcm-manager.odl $(DEST)/etc/amx/$(COMPONENT)/pcm-manager.odl
@@ -36,6 +38,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-xml.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-xml.so
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(DEST)$(INITDIR)/$(COMPONENT)
@@ -48,6 +51,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-xml.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-xml.so
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
@@ -75,6 +79,7 @@ doc:
 test:
 	$(MAKE) -C test run
 	$(MAKE) -C mod-pcm-json/test run
+	$(MAKE) -C mod-pcm-xml/test run
 	$(MAKE) -C test coverage
 
 .PHONY: all clean changelog install package doc test
