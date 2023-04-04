@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.0 - 2023-04-04(11:35:51 +0000)
+
+### New
+
+- [tr181-pcm] Include XML files in the backup and restore procedure.
+
 ## Release v0.7.1 - 2023-03-20(09:50:41 +0000)
 
 ### Changes

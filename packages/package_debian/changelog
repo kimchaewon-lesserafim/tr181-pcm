@@ -1,3 +1,9 @@
+pcm-manager (0.8.0) unstable; urgency=medium
+
+  * [tr181-pcm] Include XML files in the backup and restore procedure.
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 04 Apr 2023 11:35:52 +0000
+
 pcm-manager (0.7.1) unstable; urgency=medium
 
   * [Config] enable configurable coredump generation
