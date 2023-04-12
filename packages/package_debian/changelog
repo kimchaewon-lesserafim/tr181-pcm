@@ -1,3 +1,9 @@
+pcm-manager (0.8.1) unstable; urgency=medium
+
+  * [PCM] Duplicate instance error when loading persistent data
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 12 Apr 2023 07:34:37 +0000
+
 pcm-manager (0.8.0) unstable; urgency=medium
 
   * [tr181-pcm] Include XML files in the backup and restore procedure.

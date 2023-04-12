@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.1 - 2023-04-12(07:34:37 +0000)
+
+### Fixes
+
+- [PCM] Duplicate instance error when loading persistent data
+
 ## Release v0.8.0 - 2023-04-04(11:35:51 +0000)
 
 ### New
