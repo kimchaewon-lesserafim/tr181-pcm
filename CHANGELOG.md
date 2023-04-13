@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.0 - 2023-04-13(12:15:41 +0000)
+
+### New
+
+- [tr181-pcm] Backup and Restore parameters with usersetting flag
+
 ## Release v0.8.1 - 2023-04-12(07:34:37 +0000)
 
 ### Fixes

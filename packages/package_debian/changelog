@@ -1,3 +1,9 @@
+pcm-manager (0.9.0) unstable; urgency=medium
+
+  * [tr181-pcm] Backup and Restore parameters with usersetting flag
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 13 Apr 2023 12:15:41 +0000
+
 pcm-manager (0.8.1) unstable; urgency=medium
 
   * [PCM] Duplicate instance error when loading persistent data
