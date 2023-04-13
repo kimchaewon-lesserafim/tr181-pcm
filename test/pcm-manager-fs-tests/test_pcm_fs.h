@@ -73,6 +73,10 @@ void test_directory_exist(void** state);
 void test_directory_not_exist(void** state);
 void test_single_dir_create(void** state);
 void test_complex_path_create(void** state);
+void test_get_files_from_path(void** state);
+void test_get_files_is_empty(void** state);
+void test_can_creat_tarball(void** state);
+void test_can_extract_tarball(void** state);
 
 #ifdef __cplusplus
 }

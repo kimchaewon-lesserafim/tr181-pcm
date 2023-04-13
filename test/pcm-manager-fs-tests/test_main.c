@@ -72,6 +72,11 @@ int main(void) {
         cmocka_unit_test(test_directory_not_exist),
         cmocka_unit_test(test_single_dir_create),
         cmocka_unit_test(test_complex_path_create),
+        cmocka_unit_test(test_get_files_is_empty),
+        cmocka_unit_test(test_get_files_from_path),
+        cmocka_unit_test(test_can_creat_tarball),
+        cmocka_unit_test(test_can_extract_tarball)
+
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 

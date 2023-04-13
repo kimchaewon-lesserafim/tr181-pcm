@@ -75,24 +75,28 @@
 
 #define ME "pcm"
 
-static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store);
-static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup);
+static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting);
+static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting);
 static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
 
-amxd_status_t pcm_backup_service(amxd_object_t* service) {
+amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
-    char* service_name = amxd_object_get_cstring_t(service, "Name", NULL);
-    char* name = amxd_object_get_cstring_t(service, "Alias", NULL);
-    char* export = amxd_object_get_cstring_t(service, "ExportCallback", NULL);
-    char* service_status = amxd_object_get_cstring_t(service, "ServiceStatus", NULL);
+    char* service_name = amxd_object_get_value(cstring_t, service, "Name", NULL);
+    char* name = amxd_object_get_value(cstring_t, service, "Alias", NULL);
+    char* export = amxd_object_get_value(cstring_t, service, "ExportCallback", NULL);
+    char* service_status = amxd_object_get_value(cstring_t, service, "ServiceStatus", NULL);
     const char* path = NULL;
     amxc_var_t ret;
     amxc_var_t exp_data;
     amxb_bus_ctx_t* ctx = NULL;
+    amxc_var_t export_args;
 
     amxc_var_init(&ret);
     amxc_var_init(&exp_data);
+    amxc_var_init(&export_args);
     amxc_var_set_type(&exp_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(&export_args, AMXC_VAR_ID_HTABLE);
+
     amxc_var_add_key(amxc_htable_t, &exp_data, "data", NULL);
 
     when_str_empty(service_name, exit);
@@ -107,7 +111,10 @@ amxd_status_t pcm_backup_service(amxd_object_t* service) {
     ctx = amxb_be_who_has(service_name);
     when_null(ctx, exit);
 
-    if(AMXB_STATUS_OK != amxb_call(ctx, service_name, export, NULL, &ret, 5)) {
+    amxc_var_add_key(bool, &export_args, "usersetting", usersetting);
+    amxc_var_add_key(bool, &export_args, "changed", true);
+
+    if(AMXB_STATUS_OK != amxb_call(ctx, service_name, export, &export_args, &ret, 5)) {
         SAH_TRACEZ_ERROR(ME, "Export %s function call failed on service %s", export, service_name);
         pcm_mark_service_action(name, "ExportStatus", "Error");
         rc = amxd_status_unknown_error;
@@ -116,7 +123,7 @@ amxd_status_t pcm_backup_service(amxd_object_t* service) {
 
     path = (strcmp(name, "pcm-manager") == 0) ? "1." : "1.args";
     amxc_var_copy(&exp_data, amxc_var_get_path(&ret, path, AMXC_VAR_FLAG_DEFAULT));
-    rc = pcm_store_backup(name, &exp_data);
+    rc = pcm_store_backup(name, &exp_data, usersetting);
 
 exit:
     free(service_name);
@@ -125,15 +132,16 @@ exit:
     free(service_status);
     amxc_var_clean(&exp_data);
     amxc_var_clean(&ret);
+    amxc_var_clean(&export_args);
     return rc;
 }
 
-amxd_status_t pcm_restore_service(amxd_object_t* service) {
+amxd_status_t pcm_restore_service(amxd_object_t* service, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
-    char* service_name = amxd_object_get_cstring_t(service, "Name", NULL);
-    char* import = amxd_object_get_cstring_t(service, "ImportCallback", NULL);
-    char* name = amxd_object_get_cstring_t(service, "Alias", NULL);
-    char* service_status = amxd_object_get_cstring_t(service, "ServiceStatus", NULL);
+    char* service_name = amxd_object_get_value(cstring_t, service, "Name", NULL);
+    char* import = amxd_object_get_value(cstring_t, service, "ImportCallback", NULL);
+    char* name = amxd_object_get_value(cstring_t, service, "Alias", NULL);
+    char* service_status = amxd_object_get_value(cstring_t, service, "ServiceStatus", NULL);
     amxc_var_t backup;
     amxc_var_t ret;
     amxb_bus_ctx_t* ctx = NULL;
@@ -154,7 +162,7 @@ amxd_status_t pcm_restore_service(amxd_object_t* service) {
     ctx = amxb_be_who_has(service_name);
     when_null(ctx, exit);
 
-    when_failed(pcm_load_backup(name, &backup), exit);
+    when_failed(pcm_load_backup(name, &backup, usersetting), exit);
     if(AMXB_STATUS_OK != amxb_call(ctx, service_name, import, &backup, &ret, 5)) {
         SAH_TRACEZ_ERROR(ME, "Execute %s on service %s failed", import, service_name);
         pcm_mark_service_action(name, "ImportStatus", "Error");
@@ -185,7 +193,7 @@ exit:
     return rc;
 }
 
-static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store) {
+static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
     const char* pcm_ctrl = pcm_get_ctrl();
     amxc_var_t data;
@@ -204,7 +212,7 @@ static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* con
     when_null(content_to_store, exit);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    pcm_backup_file_path(service, &data);
+    pcm_backup_file_path(service, &data, usersetting);
     amxc_var_add_key(bool, &data, "beautify", true);
     content = amxc_var_add_key(amxc_htable_t, &data, "content", NULL);
     amxc_var_move(content, content_to_store);
@@ -224,7 +232,7 @@ exit:
     return rc;
 }
 
-static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup) {
+static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
     const char* pcm_ctrl = pcm_get_ctrl();
     amxc_var_t data;
@@ -234,7 +242,7 @@ static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const back
     when_str_empty(pcm_ctrl, exit);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    pcm_backup_file_path(service, &data);
+    pcm_backup_file_path(service, &data, usersetting);
     rc = amxd_status_ok;
 
     if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "load-backup", &data, backup)) {

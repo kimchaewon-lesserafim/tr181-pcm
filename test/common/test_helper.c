@@ -71,6 +71,7 @@
 #include "dm_pcm_event.h"
 
 static amxp_signal_t* signal_handler = NULL;
+static bool request_to_fail = true;
 
 
 static amxd_status_t ImportTest(amxd_object_t* object,
@@ -98,11 +99,11 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     }
     return 0;
 }
+
 int __wrap_access(const char* pathname, int how) {
     printf("This is bar!\n");
     return (int) mock();
 }
-
 
 void pcm_test_helper_setup(pcm_test_helper* helper) {
     amxd_dm_t* dm = NULL;

@@ -71,6 +71,7 @@
 #include <setjmp.h>
 #include <stdlib.h>
 #include <cmocka.h>
+#include <string.h>
 
 #include "fs_utils.h"
 #include "test_pcm_fs.h"
@@ -80,9 +81,14 @@
 #define NON_EXISTING_PATH TEST_ROOT_DIR "/not_existing"
 #define SINGLE_DIR_PATH TEST_ROOT_DIR "/single"
 #define COMPLEX_DIR_PATH TEST_ROOT_DIR "/level_a/level_b/level_c/level_d"
+#define PCM_USR_BACKUP TEST_ROOT_DIR "/pcm.usr"
+#define TEST_FILES PCM_USR_BACKUP "/backup{001..003}.json"
 
 #define REMOVE_ROOT "rm -rf "TEST_ROOT_DIR
 #define CREATE_INITIAL_TREE "mkdir -p "EXISTING_PATH
+#define REMOVE_PCM_USR "rm -rf "PCM_USR_BACKUP
+#define CREATE_PCM_USR_FILE "mkdir -p "PCM_USR_BACKUP
+#define CREATE_FILES "touch " TEST_FILES
 
 
 int test_setup(UNUSED void** state) {
@@ -117,4 +123,70 @@ void test_complex_path_create(UNUSED void** state) {
     assert_false(directory_exist(COMPLEX_DIR_PATH));
     assert_int_equal(0, mkdir_p(COMPLEX_DIR_PATH));
     assert_false(directory_exist(COMPLEX_DIR_PATH));
+}
+
+void test_get_files_from_path(UNUSED void** state) {
+    amxc_llist_t* directories = NULL;
+
+    assert_true(directory_exist(TEST_ROOT_DIR));
+    assert_int_equal(0, system(CREATE_PCM_USR_FILE));
+    assert_true(directory_exist(PCM_USR_BACKUP));
+
+    assert_int_equal(0, system(CREATE_FILES));
+    directories = files_from_path(PCM_USR_BACKUP);
+    assert_non_null(directories);
+
+    assert_int_equal(amxc_llist_size(directories), 3);
+    amxc_llist_for_each(iter, directories) {
+        amxc_string_t* file = amxc_container_of(iter, amxc_string_t, it);
+        const char* file_str = amxc_string_get(file, 0);
+        assert_true(strcmp(file_str, "backup_001.json") ||
+                    strcmp(file_str, "backup_002.json") ||
+                    strcmp(file_str, "backup_001.json"));
+    }
+
+    amxc_llist_delete(&directories, amxc_string_list_it_free);
+    directories = NULL;
+}
+
+void test_get_files_is_empty(UNUSED void** state) {
+    amxc_llist_t* directories = NULL;
+
+    assert_true(directory_exist(TEST_ROOT_DIR));
+    assert_int_equal(0, system(CREATE_PCM_USR_FILE));
+    assert_true(directory_exist(PCM_USR_BACKUP));
+
+    directories = files_from_path(PCM_USR_BACKUP);
+    assert_null(directories);
+
+    directories = NULL;
+}
+
+void test_can_creat_tarball(UNUSED void** state) {
+    amxc_llist_t* directories = NULL;
+
+    assert_true(directory_exist(PCM_USR_BACKUP));
+    assert_int_equal(0, system(REMOVE_PCM_USR));
+
+    assert_true(directory_exist(TEST_ROOT_DIR));
+    assert_false(pcm_tar_create(PCM_USR_BACKUP));
+
+    assert_int_equal(0, system(CREATE_PCM_USR_FILE));
+    assert_true(directory_exist(PCM_USR_BACKUP));
+
+    assert_int_equal(0, system(CREATE_FILES));
+    directories = files_from_path(PCM_USR_BACKUP);
+    assert_non_null(directories);
+
+    assert_true(pcm_tar_create(PCM_USR_BACKUP));
+    amxc_llist_delete(&directories, amxc_string_list_it_free);
+    directories = NULL;
+}
+void test_can_extract_tarball(UNUSED void** state) {
+    amxc_llist_t* directories = NULL;
+
+    assert_true(directory_exist(TEST_ROOT_DIR));
+    assert_true(directory_exist(PCM_USR_BACKUP));
+
+    assert_true(pcm_tar_extract(PCM_USR_BACKUP));
 }

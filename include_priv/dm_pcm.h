@@ -106,7 +106,7 @@ amxo_parser_t* PRIVATE pcm_get_parser(void);
 
 const char* PRIVATE pcm_get_prefix(void);
 
-const char* PRIVATE pcm_get_store_path(void);
+const char* PRIVATE pcm_get_store_path(bool usersetting);
 
 const char* PRIVATE pcm_get_modules_path(void);
 
@@ -116,7 +116,7 @@ const char* PRIVATE pcm_get_ctrl(void);
 
 amxd_object_t* PRIVATE pcm_get_service(const char* name);
 
-void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args);
+void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args, bool usersetting);
 
 pcm_filetype_t PRIVATE pcm_get_file_type(void);
 

@@ -4,6 +4,7 @@
     definition_file = "${dm_name}-definition.odl";
     prefix_ = "X_PRPL-COM_";
     backup_store_path = "/etc/config/tr181-pcm/backups";
+    user_backup_path = "/tmp/pcm.usr";
     pcm_modules_path = "/usr/lib/amx/pcm-manager/modules";
 
     storage-type = "odl";

@@ -158,14 +158,19 @@ void test_can_unregister(UNUSED void** state) {
 void test_can_restore(UNUSED void** state) {
     const char* const name = "pcm-test";
     amxd_object_t* service_obj = NULL;
-
+    amxc_var_t args;
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &args, "name", name);
 
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, name);
     assert_non_null(service_obj);
     expect_function_call(__wrap_amxm_execute_function);
-    assert_int_equal(_Restore(NULL, NULL, NULL, NULL), amxd_status_ok);
+    assert_int_equal(_Restore(NULL, NULL, &args, NULL), amxd_status_ok);
+
+    amxc_var_clean(&args);
 }
 
 void test_service_backup_when_notified(UNUSED void** state) {
@@ -238,7 +243,7 @@ void test_check_Backup(UNUSED void** state) {
     amxc_var_t args;
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_new_key_cstring_t(&args, "name", name);
+    amxc_var_add_key(cstring_t, &args, "name", name);
 
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
@@ -248,7 +253,7 @@ void test_check_Backup(UNUSED void** state) {
     assert_int_equal(_Backup(NULL, NULL, &args, NULL), amxd_status_ok);
     pcm_wait_for_timer_event();
 
-    status = amxd_object_get_cstring_t(service_obj, "ImportStatus", NULL);
+    status = amxd_object_get_cstring_t(service_obj, "ExportStatus", NULL);
     assert_string_equal(status, "Success");
 
     free(status);

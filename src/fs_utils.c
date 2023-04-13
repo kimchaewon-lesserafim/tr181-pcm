@@ -68,18 +68,57 @@
 #include <amxd/amxd_object_event.h>
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_action.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
+#include <fcntl.h>
+#include <libtar.h>
+#include <stdio.h>
+#include <errno.h>
 
 #include <sys/stat.h>
 #include <unistd.h>
 #include <string.h>
 #include <debug/sahtrace.h>
 #include "fs_utils.h"
+#include <dirent.h>
 
 #ifdef ME
 #undef ME
 #endif
 
+#define PCMTAR_NAME "pcm.tar"
 #define ME "pcm"
+
+amxc_llist_t* files_from_path(const char* path) {
+    DIR* d = NULL;
+    struct dirent* dir = NULL;
+    amxc_llist_t* directories = NULL;
+    int num_of_lines = 0;
+
+    amxc_llist_new(&directories);
+
+    d = opendir(path);
+    when_null_trace(d, fail, ERROR, "Unable to read directory %s", path);
+
+    while((dir = readdir(d)) != NULL) {
+        if((strcmp(dir->d_name, ".") == 0) || (strcmp(dir->d_name, "..") == 0) || (strstr(dir->d_name, ".tar") != NULL)) {
+            continue;
+        }
+        amxc_llist_add_string(directories, dir->d_name);
+    }
+    closedir(d);
+
+    num_of_lines = amxc_llist_size(directories);
+    when_true_trace(num_of_lines == 0, fail, WARNING, "Empty directory %s", path);
+
+    return directories;
+
+fail:
+    amxc_llist_delete(&directories, amxc_string_list_it_free);
+    directories = NULL;
+    return directories;
+}
 
 bool directory_exist(const char* path) {
     struct stat path_stat;
@@ -90,6 +129,18 @@ bool directory_exist(const char* path) {
     when_true((-1 == stat(path, &path_stat)), exit);
 
     exist = S_ISDIR(path_stat.st_mode);
+
+exit:
+    return exist;
+}
+
+bool file_exist(const char* filename) {
+    struct stat file_stat;
+    bool exist = false;
+    memset(&file_stat, 0, sizeof(struct stat));
+
+    when_str_empty(filename, exit);
+    exist = (stat(filename, &file_stat) != -1);
 
 exit:
     return exist;
@@ -129,6 +180,109 @@ exit:
     amxc_llist_clean(&dir_levels, amxc_string_list_it_free);
 
     return rc;
+}
+
+bool pcm_tar_create(const char* path) {
+    bool ret = false;
+    amxc_string_t tarfile;
+    TAR* t = NULL;
+    amxc_llist_t* directories = NULL;
+
+    amxc_string_init(&tarfile, 0);
+
+    when_str_empty(path, exit);
+    SAH_TRACE_INFO("Creating tarball of the directory '%s' ", path);
+    when_false_trace(directory_exist(path), exit, ERROR, "Directory %s does not exist", path);
+
+    directories = files_from_path(path);
+    when_null(directories, exit);
+
+    amxc_string_set(&tarfile, path);
+    amxc_string_appendf(&tarfile, "/%s", PCMTAR_NAME);
+
+    if(tar_open(&t, amxc_string_get(&tarfile, 0), NULL, O_WRONLY | O_CREAT, 0644, TAR_GNU) == -1) {
+        SAH_TRACEZ_ERROR(ME, "tar_open(): '%s'", strerror(errno));
+        goto exit;
+    }
+
+    amxc_llist_for_each(iter, directories) {
+        amxc_string_t* file = amxc_container_of(iter, amxc_string_t, it);
+        amxc_string_t fful_path;
+        amxc_string_init(&fful_path, 0);
+        amxc_string_copy(&fful_path, file);
+        amxc_string_prependf(&fful_path, "%s/", path);
+
+        const char* file_str = amxc_string_get(file, 0);
+        const char* fful_path_str = amxc_string_get(&fful_path, 0);
+
+        if(tar_append_file(t, fful_path_str, file_str) != 0) {
+            SAH_TRACEZ_ERROR(ME, "tar_append_file(%s): '%s'", file_str, strerror(errno));
+            amxc_string_clean(&fful_path);
+            goto exit;
+        }
+
+        if(remove(fful_path_str) != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to delete %s", fful_path_str);
+        }
+        amxc_string_clean(&fful_path);
+    }
+
+    if(tar_append_eof(t) != 0) {
+        SAH_TRACEZ_ERROR(ME, "tar_append_eof(): %s\n", strerror(errno));
+        goto exit;
+    }
+    ret = true;
+
+exit:
+    amxc_string_clean(&tarfile);
+    if(t && (tar_close(t) != 0)) {
+        SAH_TRACE_ERROR("tar_close(): '%s'", strerror(errno));
+        ret = false;
+    }
+    amxc_llist_delete(&directories, amxc_string_list_it_free);
+    directories = NULL;
+    return ret;
+}
+
+bool pcm_tar_extract(const char* path) {
+    bool ret = false;
+    TAR* t = NULL;
+    amxc_string_t tarfile;
+    const char* tarfile_str = NULL;
+
+    amxc_string_init(&tarfile, 0);
+
+    when_str_empty(path, exit);
+    amxc_string_set(&tarfile, path);
+    amxc_string_appendf(&tarfile, "/%s", PCMTAR_NAME);
+    tarfile_str = amxc_string_get(&tarfile, 0);
+
+    when_false_trace(file_exist(tarfile_str), exit, ERROR, "File %s does not exist", tarfile_str);
+    SAH_TRACEZ_INFO(ME, "Extracting tarfile %s ", tarfile_str);
+
+    if(tar_open(&t, tarfile_str, NULL, O_RDONLY, 0644, TAR_GNU) == -1) {
+        SAH_TRACEZ_ERROR(ME, "tar_open(): '%s'", strerror(errno));
+        goto exit;
+    }
+
+    if(tar_extract_all(t, (char*) path) != 0) {
+        SAH_TRACEZ_ERROR(ME, "tar_extract_all(): '%s'", strerror(errno));
+        goto exit;
+    }
+
+    if(remove(tarfile_str) != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to delete %s", tarfile_str);
+    }
+
+    ret = true;
+
+exit:
+    amxc_string_clean(&tarfile);
+    if(t && (tar_close(t) != 0)) {
+        SAH_TRACE_ERROR("tar_close(): '%s'", strerror(errno));
+        return false;
+    }
+    return ret;
 }
 
 #undef ME

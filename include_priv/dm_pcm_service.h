@@ -68,9 +68,9 @@
 extern "C" {
 #endif
 
-amxd_status_t pcm_backup_service(amxd_object_t* service);
+amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting);
 amxd_status_t pcm_mark_service_action(const char* name, const char* action, const char* state);
-amxd_status_t pcm_restore_service(amxd_object_t* service);
+amxd_status_t pcm_restore_service(amxd_object_t* service, bool usersetting);
 
 #ifdef __cplusplus
 }

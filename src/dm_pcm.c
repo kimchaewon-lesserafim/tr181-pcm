@@ -130,8 +130,9 @@ const char* PRIVATE pcm_get_prefix(void) {
     return amxc_var_constcast(cstring_t, setting);
 }
 
-const char* PRIVATE pcm_get_store_path(void) {
-    amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), "backup_store_path");
+const char* PRIVATE pcm_get_store_path(bool usersetting) {
+    const char* path = (usersetting)? "user_backup_path" : "backup_store_path";
+    amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), path);
     return amxc_var_constcast(cstring_t, setting);
 }
 
@@ -169,6 +170,7 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
     amxd_status_t status = amxd_status_unknown_error;
     const cstring_t name = NULL;
     const char* path = NULL;
+    bool usersetting = false;
     amxc_var_t* data = NULL;
     amxc_var_t* info = NULL;
     amxd_object_t* service = NULL;
@@ -183,7 +185,7 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
 
     amxc_var_init(&serv);
     amxc_var_set_type(&serv, AMXC_VAR_ID_HTABLE);
-    pcm_backup_file_path(name, &serv);
+    pcm_backup_file_path(name, &serv, usersetting);
     path = GETP_CHAR(&serv, "name");
 
     if(pcm_service_exist(name)) {
@@ -198,7 +200,7 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
     if(pcm_backup_file_exist(path) && pcm_should_restore(name)) {
         SAH_TRACEZ_INFO(ME, "Loading Backup for %s", name);
         service = amxd_dm_findf(pcm_get_dm(), "%s.Service.%s", pcm_root_object(), name);
-        status = pcm_restore_service(service);
+        status = pcm_restore_service(service, usersetting);
         when_failed(status, exit);
     }
 
@@ -275,17 +277,27 @@ exit:
 
 amxd_status_t _Backup(UNUSED amxd_object_t* object,
                       UNUSED amxd_function_t* func,
-                      UNUSED amxc_var_t* args,
+                      amxc_var_t* args,
                       UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
-    amxd_object_t* services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    amxd_object_t* services = NULL;
+    const char* path = NULL;
+    bool usersetting;
+
+    services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    usersetting = GET_BOOL(args, "usersetting");
 
     when_null(services, exit);
 
     rc = amxd_status_ok;
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
-        rc |= pcm_backup_service(service);
+        rc |= pcm_backup_service(service, usersetting);
+    }
+
+    if(usersetting) {
+        path = pcm_get_store_path(usersetting);
+        when_false_status(pcm_tar_create(path), exit, rc = amxd_status_unknown_error);
     }
 
 exit:
@@ -295,17 +307,26 @@ exit:
 
 amxd_status_t _Restore(UNUSED amxd_object_t* object,
                        UNUSED amxd_function_t* func,
-                       UNUSED amxc_var_t* args,
+                       amxc_var_t* args,
                        UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
-    amxd_object_t* services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    amxd_object_t* services = NULL;
+    const char* path = NULL;
+    bool usersetting;
 
+    services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    usersetting = GET_BOOL(args, "usersetting");
     when_null(services, exit);
+
+    if(usersetting) {
+        path = pcm_get_store_path(usersetting);
+        pcm_tar_extract(path);
+    }
 
     rc = amxd_status_ok;
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
-        rc |= pcm_restore_service(service);
+        rc |= pcm_restore_service(service, usersetting);
     }
 
 exit:
@@ -348,14 +369,19 @@ exit:
 
 static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int ret = -1;
+    bool usersetting = false;
     pcm.dm = dm;
     pcm.parser = parser;
     pcm.context = resolve_context(parser);
     amxc_string_new(&pcm.root_object, 0);
     amxc_string_setf(pcm.root_object, "%s%s", pcm_get_prefix(), PCM_ROOT_OBJ_BASE);
 
-    if(!directory_exist(pcm_get_store_path())) {
-        (void) mkdir_p(pcm_get_store_path());
+    if(!directory_exist(pcm_get_store_path(usersetting))) {
+        (void) mkdir_p(pcm_get_store_path(usersetting));
+    }
+
+    if(!directory_exist(pcm_get_store_path(!usersetting))) {
+        (void) mkdir_p(pcm_get_store_path(!usersetting));
     }
 
     when_null(pcm.context, exit);
@@ -385,7 +411,7 @@ static void pcm_backup_scheduled_services(UNUSED amxp_timer_t* timer, UNUSED voi
         if(NULL != service) {
             SAH_TRACEZ_INFO(ME, "Backup service %s", amxc_string_get(service, 0));
             amxd_object_t* service_object = pcm_get_service(amxc_string_get(service, 0));
-            (void) pcm_backup_service(service_object);
+            (void) pcm_backup_service(service_object, false);
         }
         amxc_string_list_it_free(iter);
     }
@@ -398,7 +424,7 @@ const char* PRIVATE pcm_get_ctrl(void) {
     return GET_CHAR(pmc_ctrl, NULL);
 }
 
-void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args) {
+void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args, bool usersetting) {
     amxc_string_t path;
     amxc_var_t* tmp = NULL;
 
@@ -408,10 +434,10 @@ void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args) {
 
     switch(pcm_get_file_type()) {
     case pcm_filetype_json:
-        amxc_string_setf(&path, "%s/%s.json", pcm_get_store_path(), service);
+        amxc_string_setf(&path, "%s/%s.json", pcm_get_store_path(usersetting), service);
         break;
     case pcm_filetype_xml:
-        amxc_string_setf(&path, "%s/%s.xml", pcm_get_store_path(), service);
+        amxc_string_setf(&path, "%s/%s.xml", pcm_get_store_path(usersetting), service);
         break;
     default:
         SAH_TRACEZ_ERROR(ME, "Invalid file type");

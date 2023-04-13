@@ -50,17 +50,19 @@
 
       /**
        * Backup all upgrade persistent configuration from the gateway.
-       *
+       * @param usersetting select upc or usersetting data to be backed up
+       * @return void
        * @version 1.0
        */
-       void Backup();
+       void Backup(bool usersetting);
 
       /**
        * Restore the upgrade persistent configuration.
-       *
+       * @param usersetting select upc or usersetting data to be backed up
+       * @return void
        * @version 1.0
        */
-       void Restore();
+       void Restore(bool usersetting);
 
       /**
        * Register a new service to PCM.

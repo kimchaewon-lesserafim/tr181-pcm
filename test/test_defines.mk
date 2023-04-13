@@ -21,7 +21,7 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
 		   -lamxc -lamxd -lamxo -lamxb -lamxm -lamxp\
-		   -lsahtrace \
+		   -lsahtrace -ltar\
 		   -ldl -lpthread
 
 WRAP_FUNC=-Wl,--wrap=
