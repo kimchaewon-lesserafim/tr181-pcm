@@ -65,13 +65,25 @@
 #include <amxc/amxc_variant.h>
 #include <string.h>
 #include <stdio.h>
+#include <setjmp.h>
+#include <cmocka.h>
+#include <libtar.h>
+
 
 #include "test_helper.h"
 #include "dm_pcm.h"
 #include "dm_pcm_event.h"
 
+extern int __real_tar_open(TAR** t, const char* pathname, tartype_t* type,
+                           int oflags, int mode, int options);
+extern int __real_tar_append_file(TAR* t, const char* realname, const char* savename);
+extern int __real_tar_extract_all(TAR* t, char* prefix);
+
 static amxp_signal_t* signal_handler = NULL;
 static bool request_to_fail = true;
+static int tar_open_to_fail = 0;
+static bool tar_append_to_fail = true;
+static bool tar_extract_to_fail = true;
 
 
 static amxd_status_t ImportTest(amxd_object_t* object,
@@ -103,6 +115,38 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
 int __wrap_access(const char* pathname, int how) {
     printf("This is bar!\n");
     return (int) mock();
+}
+
+int __wrap_tar_open(TAR** t, const char* pathname, tartype_t* type,
+                    int oflags, int mode, int options) {
+
+    if(tar_open_to_fail < 2) {
+        tar_open_to_fail++;
+        return -1;
+    } else {
+        return __real_tar_open(t, pathname, type, oflags, mode, options);
+    }
+
+}
+
+int __wrap_tar_append_file(TAR* t, const char* realname, const char* savename) {
+
+    if(tar_append_to_fail) {
+        tar_append_to_fail = false;
+        return -1;
+    } else {
+        return __real_tar_append_file(t, realname, savename);
+    }
+}
+
+int __wrap_tar_extract_all(TAR* t, char* prefix) {
+
+    if(tar_extract_to_fail) {
+        tar_extract_to_fail = false;
+        return -1;
+    } else {
+        return __real_tar_extract_all(t, prefix);
+    }
 }
 
 void pcm_test_helper_setup(pcm_test_helper* helper) {

@@ -74,6 +74,9 @@ int main(void) {
         cmocka_unit_test(test_complex_path_create),
         cmocka_unit_test(test_get_files_is_empty),
         cmocka_unit_test(test_get_files_from_path),
+        cmocka_unit_test(test_cannot_tar_open),
+        cmocka_unit_test(test_cannot_tar_append_file),
+        cmocka_unit_test(test_cannot_tar_extract_all),
         cmocka_unit_test(test_can_creat_tarball),
         cmocka_unit_test(test_can_extract_tarball)
 

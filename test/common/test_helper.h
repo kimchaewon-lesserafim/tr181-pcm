@@ -73,6 +73,7 @@
 #include <amxb/amxb_register.h>
 
 #include <setjmp.h>
+#include <libtar.h>
 #include <cmocka.h>
 
 #include "dummy_backend.h"
@@ -98,3 +99,7 @@ int __wrap_amxo_parser_save_object(amxo_parser_t* pctx,
                                    bool append);
 
 int __wrap_access(const char* pathname, int how);
+int __wrap_tar_open(TAR** t, const char* pathname, tartype_t* type,
+                    int oflags, int mode, int options);
+int __wrap_tar_append_file(TAR* t, const char* realname, const char* savename);
+int __wrap_tar_extract_all(TAR* t, char* prefix);

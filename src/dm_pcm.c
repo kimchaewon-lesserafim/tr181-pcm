@@ -281,7 +281,6 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
                       UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
-    const char* path = NULL;
     bool usersetting;
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
@@ -296,7 +295,7 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     }
 
     if(usersetting) {
-        path = pcm_get_store_path(usersetting);
+        const char* path = pcm_get_store_path(usersetting);
         when_false_status(pcm_tar_create(path), exit, rc = amxd_status_unknown_error);
     }
 
@@ -311,7 +310,6 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
                        UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
-    const char* path = NULL;
     bool usersetting;
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
@@ -319,7 +317,7 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
     when_null(services, exit);
 
     if(usersetting) {
-        path = pcm_get_store_path(usersetting);
+        const char* path = pcm_get_store_path(usersetting);
         pcm_tar_extract(path);
     }
 

@@ -26,6 +26,7 @@ CFLAGS += -Werror -Wall -Wextra \
 		  -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
 		  -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL_DEFAULT=500 
 
+
 ifeq ($(CC_NAME),g++)
     CFLAGS += -std=c++2a
 else
@@ -33,7 +34,12 @@ else
 endif
 
 LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC \
-           -lamxc -lamxp -lamxd -lamxo -lamxm -lsahtrace -ltar
+           -lamxc -lamxp -lamxd -lamxo -lamxm -lsahtrace 
+
+ifeq ($(CONFIG_SAH_AMX_PCM_TARBALL),y)
+    CFLAGS += -DCONFIG_SAH_AMX_PCM_TARBALL
+	LDFLAGS += -ltar
+endif
 
 # targets
 all: $(TARGET_SO)
