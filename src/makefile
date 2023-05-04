@@ -34,7 +34,7 @@ else
 endif
 
 LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC \
-           -lamxc -lamxp -lamxd -lamxo -lamxm -lsahtrace 
+           -lamxc -lamxp -lamxd -lamxo -lamxm -lsahtrace -lssl -lcrypto
 
 ifeq ($(CONFIG_SAH_AMX_PCM_TARBALL),y)
     CFLAGS += -DCONFIG_SAH_AMX_PCM_TARBALL

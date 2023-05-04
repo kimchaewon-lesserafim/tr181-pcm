@@ -29,6 +29,16 @@
                     userflags %upc;
                     default false;
                 }
+
+                /**
+                 * Defines the key that used for the encrypting/decrypting. The value should be in base64.   
+                 *
+                 * @version 1.0
+                 */
+                %persistent string EncryptKey{
+                    default "ZmFrZV9wcml2YXRlX2tleQ==";
+                    on action read call hide_value;
+                }
             }
             /**
              * Control of auto synchronization logic.

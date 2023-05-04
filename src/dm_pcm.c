@@ -82,6 +82,7 @@
 #include "dm_pcm_mngr.h"
 #include "dm_pcm_service.h"
 #include "fs_utils.h"
+#include "dm_pcm_crypt.h"
 
 #define PCM_ROOT_OBJ_BASE "PersistentConfiguration"
 
@@ -281,12 +282,17 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
                       UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
+    amxd_object_t* security = NULL;
+    const char* path = NULL;
+    char* base64_key = NULL;
     bool usersetting;
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
     usersetting = GET_BOOL(args, "usersetting");
 
     when_null(services, exit);
+    when_null(security, exit);
 
     rc = amxd_status_ok;
     amxd_object_for_each(instance, it, services) {
@@ -295,7 +301,12 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     }
 
     if(usersetting) {
-        const char* path = pcm_get_store_path(usersetting);
+        path = pcm_get_store_path(usersetting);
+        if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
+            base64_key = amxd_object_get_value(cstring_t, security, "EncryptKey", NULL);
+            pcm_encrypt_dir(path, base64_key);
+            free(base64_key);
+        }
         when_false_status(pcm_tar_create(path), exit, rc = amxd_status_unknown_error);
     }
 
@@ -310,15 +321,26 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
                        UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
+    amxd_object_t* security = NULL;
+    const char* path = NULL;
+    char* base64_key = NULL;
     bool usersetting;
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
     usersetting = GET_BOOL(args, "usersetting");
+
     when_null(services, exit);
+    when_null(security, exit);
 
     if(usersetting) {
-        const char* path = pcm_get_store_path(usersetting);
+        path = pcm_get_store_path(usersetting);
         pcm_tar_extract(path);
+        if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
+            base64_key = amxd_object_get_value(cstring_t, security, "EncryptKey", NULL);
+            pcm_decrypt_dir(path, base64_key);
+            free(base64_key);
+        }
     }
 
     rc = amxd_status_ok;
