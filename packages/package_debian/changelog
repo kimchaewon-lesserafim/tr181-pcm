@@ -1,3 +1,9 @@
+pcm-manager (0.10.0) unstable; urgency=medium
+
+  * [tr181-pcm] Create encrypted usersetting backup files
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 04 May 2023 14:31:44 +0000
+
 pcm-manager (0.9.1) unstable; urgency=medium
 
   * [tr181-pcm] Generation of tarball files should be configurable
