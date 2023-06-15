@@ -1,3 +1,9 @@
+pcm-manager (0.10.2) unstable; urgency=medium
+
+  * [tr181-pcm] Restore function has stop working
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 15 Jun 2023 08:38:27 +0000
+
 pcm-manager (0.10.1) unstable; urgency=medium
 
   * - [PCM] Set /cfg as the default folder for backups.

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.10.2 - 2023-06-15(08:38:26 +0000)
+
+### Fixes
+
+- [tr181-pcm] Restore function has stop working
+
 ## Release v0.10.1 - 2023-05-25(09:53:58 +0000)
 
 ### Other
