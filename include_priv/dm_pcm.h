@@ -152,6 +152,11 @@ amxd_status_t _Restore(amxd_object_t* object,
                        amxc_var_t* args,
                        amxc_var_t* ret);
 
+amxd_status_t _SetActionStatus(amxd_object_t* object,
+                               amxd_function_t* func,
+                               amxc_var_t* args,
+                               amxc_var_t* ret);
+
 amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     amxd_param_t* param,
                                     amxd_action_t reason,

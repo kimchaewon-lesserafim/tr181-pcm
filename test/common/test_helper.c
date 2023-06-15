@@ -117,6 +117,7 @@ int __wrap_access(const char* pathname, int how) {
     return (int) mock();
 }
 
+
 int __wrap_tar_open(TAR** t, const char* pathname, tartype_t* type,
                     int oflags, int mode, int options) {
 
@@ -172,6 +173,7 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "ImportTest", AMXO_FUNC(ImportTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "ExportTest", AMXO_FUNC(ExportTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Restore", AMXO_FUNC(_Restore)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "SetActionStatus", AMXO_FUNC(_SetActionStatus)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "pcm_backup_file_type_changed",
                                             AMXO_FUNC(_pcm_backup_file_type_changed)), 0);
 

@@ -67,7 +67,6 @@
       /**
        * Register a new service to PCM.
        * @param name unique name of the service.
-       * @param order priority in which the import/export needs to be executed. FIXME Really required?
        * @param data registration data
        * 
        * @error service already registered, invalid parameter,
@@ -75,7 +74,7 @@
        *
        * @version 1.0
        */
-       void registerSvc(%in %mandatory string name,%in %mandatory variant data);
+       htable registerSvc(%in %mandatory string name,%in %mandatory variant data);
 
       /**
        * Unregister an existing service to PCM

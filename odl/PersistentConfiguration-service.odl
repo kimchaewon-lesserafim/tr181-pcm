@@ -80,6 +80,16 @@
                   on action validate call check_enum ["Offline","Online"];
                   default "Offline";
               }
+
+             /**
+              * Changes the ImportStatus/ExportStatus of a specific service with the given value.
+              * @param ActionStatus ImportStatus or ExportStatus.
+              * @param State valid state of the specific action None, Success, Error.
+              * @return void
+              *
+              * @version 1.0
+              */
+              void SetActionStatus(%in %mandatory string ActionStatus, %in %mandatory string State);
         }
     }
 }

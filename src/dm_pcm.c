@@ -85,6 +85,7 @@
 #include "dm_pcm_crypt.h"
 
 #define PCM_ROOT_OBJ_BASE "PersistentConfiguration"
+#define STR_EMPTY(x) (x) == NULL || (x)[0] == '\0'
 
 #ifdef ME
 #undef ME
@@ -166,7 +167,7 @@ int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
 amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
                            UNUSED amxd_function_t* func,
                            amxc_var_t* args,
-                           UNUSED amxc_var_t* ret) {
+                           amxc_var_t* ret) {
 
     amxd_status_t status = amxd_status_unknown_error;
     const cstring_t name = NULL;
@@ -174,20 +175,18 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
     bool usersetting = false;
     amxc_var_t* data = NULL;
     amxc_var_t* info = NULL;
-    amxd_object_t* service = NULL;
-    amxc_var_t serv;
+    amxc_var_t service;
+
+    amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_init(&service);
+    amxc_var_set_type(&service, AMXC_VAR_ID_HTABLE);
 
     when_null(args, exit);
 
-    /* get all arguments */
     name = GET_CHAR(args, "name");
-    data = amxc_var_get_path(args, "data", AMXC_VAR_FLAG_DEFAULT);
-    info = amxc_var_get_path(data, "info", AMXC_VAR_FLAG_DEFAULT);
-
-    amxc_var_init(&serv);
-    amxc_var_set_type(&serv, AMXC_VAR_ID_HTABLE);
-    pcm_backup_file_path(name, &serv, usersetting);
-    path = GETP_CHAR(&serv, "name");
+    data = GET_ARG(args, "data");
+    info = GET_ARG(data, "info");
 
     if(pcm_service_exist(name)) {
         status = pcm_update_instance(name, "Online", info);
@@ -198,15 +197,17 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
         status = amxd_status_ok;
     }
 
+    pcm_backup_file_path(name, &service, usersetting);
+    path = GET_CHAR(&service, "name");
+
     if(pcm_backup_file_exist(path) && pcm_should_restore(name)) {
         SAH_TRACEZ_INFO(ME, "Loading Backup for %s", name);
-        service = amxd_dm_findf(pcm_get_dm(), "%s.Service.%s", pcm_root_object(), name);
-        status = pcm_restore_service(service, usersetting);
-        when_failed(status, exit);
+        pcm_load_backup(name, ret, usersetting);
     }
 
+
 exit:
-    amxc_var_clean(&serv);
+    amxc_var_clean(&service);
     return status;
 }
 
@@ -216,7 +217,7 @@ amxd_status_t _unregisterSvc(UNUSED amxd_object_t* object,
                              amxc_var_t* args,
                              UNUSED amxc_var_t* ret) {
 
-    const char* name = GETP_CHAR(args, "name");
+    const char* name = GET_CHAR(args, "name");
     amxd_status_t status = amxd_status_unknown_error;
 
     SAH_TRACEZ_INFO(ME, "Unregister service %s", name);
@@ -229,7 +230,7 @@ amxd_status_t _ServiceConfigurationChanged(UNUSED amxd_object_t* object,
                                            amxc_var_t* args,
                                            UNUSED amxc_var_t* ret) {
     amxd_status_t status = amxd_status_unknown_error;
-    const char* name = GETP_CHAR(args, "name");
+    const char* name = GET_CHAR(args, "name");
 
     int mode = pcm_get_auto_sync_mode();
     if(0 == mode) {
@@ -348,6 +349,26 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
         rc |= pcm_restore_service(service, usersetting);
     }
+
+exit:
+    return rc;
+}
+
+amxd_status_t _SetActionStatus(amxd_object_t* object,
+                               UNUSED amxd_function_t* func,
+                               amxc_var_t* args,
+                               UNUSED amxc_var_t* ret) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    const char* service_name = amxd_object_get_name(object, AMXD_OBJECT_NAMED);
+    const char* action_status = GET_CHAR(args, "ActionStatus");
+    const char* state = GET_CHAR(args, "State");
+
+    if(STR_EMPTY(service_name) || STR_EMPTY(action_status) || STR_EMPTY(state)) {
+        SAH_TRACEZ_ERROR(ME, "Invalid argument");
+        goto exit;
+    }
+
+    rc = pcm_mark_service_action(service_name, action_status, state);
 
 exit:
     return rc;
@@ -494,6 +515,16 @@ exit:
     return service;
 }
 
+static bool pcm_backup_file_exist(const char* path) {
+    bool rc = false;
+    when_str_empty(path, exit);
+
+    rc = (0 == access(path, F_OK));
+
+exit:
+    return rc;
+}
+
 pcm_filetype_t PRIVATE pcm_get_file_type(void) {
     pcm_filetype_t ret = pcm_filetype_json;
     amxd_object_t* config = amxd_dm_findf(pcm_get_dm(), "%s.Config", pcm_root_object());
@@ -517,16 +548,6 @@ pcm_filetype_t PRIVATE pcm_get_file_type(void) {
 exit:
     free(file_type_str);
     return ret;
-}
-
-static bool pcm_backup_file_exist(const char* path) {
-    bool rc = false;
-    when_str_empty(path, exit);
-
-    rc = (0 == access(path, F_OK));
-
-exit:
-    return rc;
 }
 
 static int pcm_get_auto_sync_mode(void) {

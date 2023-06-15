@@ -76,7 +76,6 @@
 #define ME "pcm"
 
 static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting);
-static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting);
 static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
 
 amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting) {
@@ -117,13 +116,20 @@ amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting) {
     if(AMXB_STATUS_OK != amxb_call(ctx, service_name, export, &export_args, &ret, 5)) {
         SAH_TRACEZ_ERROR(ME, "Export %s function call failed on service %s", export, service_name);
         pcm_mark_service_action(name, "ExportStatus", "Error");
-        rc = amxd_status_unknown_error;
         goto exit;
     }
 
     path = (strcmp(name, "pcm-manager") == 0) ? "1." : "1.args";
     amxc_var_copy(&exp_data, amxc_var_get_path(&ret, path, AMXC_VAR_FLAG_DEFAULT));
-    rc = pcm_store_backup(name, &exp_data, usersetting);
+
+    if(AMXB_STATUS_OK != pcm_store_backup(name, &exp_data, usersetting)) {
+        SAH_TRACEZ_ERROR(ME, "Store backup file for %s failed", service_name);
+        pcm_mark_service_action(name, "ExportStatus", "Error");
+        goto exit;
+    }
+
+    pcm_mark_service_action(name, "ExportStatus", "Success");
+    rc = amxd_status_ok;
 
 exit:
     free(service_name);
@@ -162,15 +168,20 @@ amxd_status_t pcm_restore_service(amxd_object_t* service, bool usersetting) {
     ctx = amxb_be_who_has(service_name);
     when_null(ctx, exit);
 
-    when_failed(pcm_load_backup(name, &backup, usersetting), exit);
-    if(AMXB_STATUS_OK != amxb_call(ctx, service_name, import, &backup, &ret, 5)) {
-        SAH_TRACEZ_ERROR(ME, "Execute %s on service %s failed", import, service_name);
+    if(AMXB_STATUS_OK != pcm_load_backup(name, &backup, usersetting)) {
+        SAH_TRACEZ_ERROR(ME, "Store backup file for %s failed", service_name);
         pcm_mark_service_action(name, "ImportStatus", "Error");
-        rc = amxd_status_unknown_error;
         goto exit;
     }
 
-    rc = pcm_mark_service_action(name, "ImportStatus", "Success");
+    if(AMXB_STATUS_OK != amxb_call(ctx, service_name, import, &backup, &ret, 5)) {
+        SAH_TRACEZ_ERROR(ME, "Execute %s on service %s failed", import, service_name);
+        pcm_mark_service_action(name, "ImportStatus", "Error");
+        goto exit;
+    }
+
+    pcm_mark_service_action(name, "ImportStatus", "Success");
+    rc = amxd_status_ok;
 
 exit:
     free(service_name);
@@ -183,13 +194,23 @@ exit:
 }
 
 amxd_status_t pcm_mark_service_action(const char* name, const char* action, const char* state) {
-    amxd_object_t* service = pcm_get_service(name);
     amxd_status_t rc = amxd_status_unknown_error;
-    when_null(service, exit);
-    rc = amxd_object_set_cstring_t(service, action, state);
-    SAH_TRACEZ_INFO(ME, "Changing importStatus to Done");
+    amxd_trans_t transaction;
+
+    amxd_trans_init(&transaction);
+
+    when_str_empty(name, exit);
+    when_str_empty(action, exit);
+    when_str_empty(state, exit);
+
+    SAH_TRACEZ_INFO(ME, "Changing Service.%s.%s to %s", name, action, state);
+
+    amxd_trans_select_pathf(&transaction, "%s.Service.%s", pcm_root_object(), name);
+    amxd_trans_set_value(cstring_t, &transaction, action, state);
+    rc = amxd_trans_apply(&transaction, pcm_get_dm());
 
 exit:
+    amxd_trans_clean(&transaction);
     return rc;
 }
 
@@ -218,12 +239,9 @@ static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* con
     amxc_var_move(content, content_to_store);
 
     if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "store-backup", &data, &ret)) {
-        rc = amxd_status_invalid_function;
         SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function store-backup", pcm_ctrl);
-        pcm_mark_service_action(service, "ExportStatus", "Error");
         goto exit;
     }
-    pcm_mark_service_action(service, "ExportStatus", "Success");
     rc = amxd_status_ok;
 
 exit:
@@ -232,7 +250,7 @@ exit:
     return rc;
 }
 
-static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting) {
+amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
     const char* pcm_ctrl = pcm_get_ctrl();
     amxc_var_t data;
@@ -243,13 +261,12 @@ static amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const back
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     pcm_backup_file_path(service, &data, usersetting);
-    rc = amxd_status_ok;
 
     if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "load-backup", &data, backup)) {
-        rc = amxd_status_invalid_function;
         SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function load-backup", pcm_ctrl);
-        pcm_mark_service_action(service, "ImportStatus", "Error");
+        goto exit;
     }
+    rc = amxd_status_ok;
 
 exit:
     amxc_var_clean(&data);
