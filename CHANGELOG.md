@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.11.0 - 2023-06-16(14:21:55 +0000)
+
+### New
+
+- [tr181-pcm] Determine when the Restore/Backup is complete for each plugin
+
 ## Release v0.10.2 - 2023-06-15(08:38:26 +0000)
 
 ### Fixes
