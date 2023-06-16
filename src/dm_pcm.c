@@ -105,6 +105,7 @@ typedef enum {
 static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser);
 static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser);
 static void pcm_cleanup(void);
+static void set_state_of(const char* parameter, const char* state);
 static void pcm_backup_scheduled_services(amxp_timer_t* timer, void* priv);
 static int pcm_get_auto_sync_mode(void);
 static bool pcm_backup_file_exist(const char* path);
@@ -287,6 +288,11 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     const char* path = NULL;
     char* base64_key = NULL;
     bool usersetting;
+    uint16_t executed_func = 0;
+    uint16_t failed_func = 0;
+    const char* state = "Error";
+
+    set_state_of("BackupStatus", "OnGoing");
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
     security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
@@ -295,10 +301,16 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     when_null(services, exit);
     when_null(security, exit);
 
-    rc = amxd_status_ok;
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
-        rc |= pcm_backup_service(service, usersetting);
+        failed_func += pcm_backup_service(service, usersetting);
+        executed_func++;
+    }
+
+    if(failed_func == 0) {
+        state = "Success";
+    } else if(failed_func < executed_func) {
+        state = "PartialSuccess";
     }
 
     if(usersetting) {
@@ -308,10 +320,16 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
             pcm_encrypt_dir(path, base64_key);
             free(base64_key);
         }
-        when_false_status(pcm_tar_create(path), exit, rc = amxd_status_unknown_error);
+        if(!pcm_tar_create(path)) {
+            SAH_TRACEZ_ERROR(ME, "Failed to create a tarball file");
+            state = "Error";
+            goto exit;
+        }
     }
+    rc = amxd_status_ok;
 
 exit:
+    set_state_of("BackupStatus", state);
     return rc;
 }
 
@@ -326,6 +344,11 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
     const char* path = NULL;
     char* base64_key = NULL;
     bool usersetting;
+    uint16_t executed_func = 0;
+    uint16_t failed_func = 0;
+    const char* state = "Error";
+
+    set_state_of("RestoreStatus", "OnGoing");
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
     security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
@@ -344,13 +367,22 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
         }
     }
 
-    rc = amxd_status_ok;
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
-        rc |= pcm_restore_service(service, usersetting);
+        failed_func += pcm_restore_service(service, usersetting);
+        executed_func++;
     }
 
+    if(failed_func == 0) {
+        state = "Success";
+    } else if(failed_func < executed_func) {
+        state = "PartialSuccess";
+    }
+
+    rc = amxd_status_ok;
+
 exit:
+    set_state_of("RestoreStatus", state);
     return rc;
 }
 
@@ -683,6 +715,25 @@ static pcm_auto_sync_t pcm_auto_sync_from_string(const char* mode) {
     }
 exit:
     return Disable;
+}
+
+static void set_state_of(const char* parameter, const char* state) {
+    amxd_trans_t transaction;
+    amxd_trans_init(&transaction);
+
+    when_str_empty_trace(parameter, exit, ERROR, "Invalid argument");
+    when_str_empty_trace(state, exit, ERROR, "Invalid argument");
+
+    amxd_trans_select_pathf(&transaction, "%s", pcm_root_object());
+    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
+    amxd_trans_set_value(cstring_t, &transaction, parameter, state);
+    if(amxd_status_ok != amxd_trans_apply(&transaction, pcm_get_dm())) {
+        SAH_TRACEZ_ERROR(ME, "Failed to apply the transaction %s -> %s", parameter, state);
+    }
+
+exit:
+    amxd_trans_clean(&transaction);
+    return;
 }
 
 #undef ME

@@ -94,6 +94,24 @@
         * @version 1.0
         */
         void ServiceConfigurationChanged(%in %mandatory string name);
+
+        /**
+        * Latest Restore status.
+        * @version 1.0
+        */
+        %persistent %read-only string RestoreStatus {
+            on action validate call check_enum ["None", "Success", "PartialSuccess", "Error", "OnGoing"];
+            default "None";
+        }
+
+        /**
+        * Latest Backup status.
+        * @version 1.0
+        */
+        %persistent %read-only string BackupStatus {
+            on action validate call check_enum ["None", "Success", "PartialSuccess", "Error", "OnGoing"];
+            default "None";
+        }
     }
 }
 
