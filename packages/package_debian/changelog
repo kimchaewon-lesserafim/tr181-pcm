@@ -1,3 +1,9 @@
+pcm-manager (0.11.1) unstable; urgency=medium
+
+  * Init script has no shutdown function
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 04 Jul 2023 15:04:26 +0000
+
 pcm-manager (0.11.0) unstable; urgency=medium
 
   * [tr181-pcm] Determine when the Restore/Backup is complete for each plugin
