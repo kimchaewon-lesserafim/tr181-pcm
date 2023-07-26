@@ -68,6 +68,7 @@
 
 #include "dm_pcm.h"
 #include "dm_pcm_event.h"
+#include "dm_pcm_service.h"
 
 #define ME "pcm_event"
 
@@ -95,6 +96,30 @@ void _pcm_backup_file_type_changed(UNUSED const char* const event_name,
 
     backup_fle_type = GETP_CHAR(event_data, "parameters.BackupFileType.to");
     set_controller(backup_fle_type);
+
+exit:
+    return;
+}
+
+void _max_backup_file_number_changed(UNUSED const char* const event_name,
+                                     const amxc_var_t* const event_data,
+                                     UNUSED void* const priv) {
+    amxd_object_t* root_obj = NULL;
+    int max_backup_number = -1;
+    int number_of_entries = 0;
+
+    when_null_trace(event_data, exit, ERROR, "Invalid event_data argument");
+    max_backup_number = GETP_INT32(event_data, "parameters.MaxBackupFileNumberOfEntries.to");
+
+    root_obj = amxd_dm_findf(pcm_get_dm(), "%s", pcm_root_object());
+
+    when_null(root_obj, exit);
+    number_of_entries = amxd_object_get_value(int32_t, root_obj, "BackupFileNumberOfEntries", NULL);
+
+    while(number_of_entries > max_backup_number) {
+        check_backup_file_limit(max_backup_number, number_of_entries);
+        number_of_entries--;
+    }
 
 exit:
     return;

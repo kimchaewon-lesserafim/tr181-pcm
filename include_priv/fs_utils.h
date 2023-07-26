@@ -70,10 +70,11 @@ extern "C"
 
 bool directory_exist(const char* path);
 bool file_exist(const char* filename);
-bool pcm_tar_create(const char* usersetting);
-bool pcm_tar_extract(const char* usersetting);
+bool pcm_tar_create(const char* path, const char* file_name);
+bool pcm_tar_extract(const char* path, const char* file_name);
 amxd_status_t mkdir_p(const char* path);
 amxc_llist_t* files_from_path(const char* path);
+int remove_file(const char* path, const char* filename);
 
 #ifdef __cplusplus
 }

@@ -67,14 +67,21 @@
 #include <debug/sahtrace_macros.h>
 
 #include <malloc.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "dm_pcm_service.h"
 #include "dm_pcm.h"
 #include "dm_pcm_mngr.h"
+#include "fs_utils.h"
+#include "dm_pcm_crypt.h"
 
+#define PCMTAR_NAME "user_backup.tar"
 #define ME "pcm"
 
+static amxd_status_t backup_file_add_instance(const char* file, amxc_ts_t time);
+static amxd_status_t backup_file_del_instance(amxd_object_t* inst);
+static char* add_datetime_prefix_to(const char* file_name, amxc_ts_t now);
 static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting);
 static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
 
@@ -214,6 +221,101 @@ exit:
     return rc;
 }
 
+amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting) {
+    amxd_status_t rc = amxd_status_unknown_error;
+    const char* pcm_ctrl = pcm_get_ctrl();
+    amxc_var_t data;
+
+    amxc_var_init(&data);
+    when_str_empty(service, exit);
+    when_str_empty(pcm_ctrl, exit);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    pcm_backup_file_path(service, &data, usersetting);
+
+    if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "load-backup", &data, backup)) {
+        SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function load-backup", pcm_ctrl);
+        goto exit;
+    }
+    rc = amxd_status_ok;
+
+exit:
+    amxc_var_clean(&data);
+    return rc;
+}
+
+bool prepare_usersetting_backup(void) {
+    bool ret_val = false;
+    amxd_object_t* security = NULL;
+    amxd_object_t* root_obj = NULL;
+    const char* path = NULL;
+    char* file_name = NULL;
+    int max_backup_entries = 0;
+    int number_of_entries = 0;
+    amxc_ts_t now;
+
+    amxc_ts_now(&now);
+
+    root_obj = amxd_dm_findf(pcm_get_dm(), "%s", pcm_root_object());
+    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
+    when_null(security, exit);
+    when_null(root_obj, exit);
+
+    path = pcm_get_store_path(true);
+    if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
+        char* base64_key = NULL;
+        base64_key = amxd_object_get_value(cstring_t, security, "EncryptKey", NULL);
+        pcm_encrypt_dir(path, base64_key);
+        free(base64_key);
+    }
+
+    file_name = add_datetime_prefix_to(PCMTAR_NAME, now);
+    when_false_trace(pcm_tar_create(path, file_name), exit, ERROR, "Failed to create a tarball file");
+    when_failed_trace(backup_file_add_instance(file_name, now), exit, ERROR, "Failed to add BackupFile instance");
+
+    max_backup_entries = amxd_object_get_value(int32_t, root_obj, "MaxBackupFileNumberOfEntries", NULL);
+    number_of_entries = amxd_object_get_value(int32_t, root_obj, "BackupFileNumberOfEntries", NULL);
+    check_backup_file_limit(max_backup_entries, number_of_entries);
+    ret_val = true;
+
+exit:
+    free(file_name);
+    return ret_val;
+}
+
+bool prepare_usersetting_restore(const char* alias) {
+    bool ret_val = false;
+    amxd_object_t* security = NULL;
+    amxd_object_t* backup_file = NULL;
+    char* file_name = NULL;
+    const char* path = NULL;
+
+    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
+    backup_file = amxd_dm_findf(pcm_get_dm(), "%s.BackupFile.%s.", pcm_root_object(), alias);
+    when_null_trace(security, exit, ERROR, "Secutity object not found");
+    when_null_trace(backup_file, exit, ERROR, "BackupFile.%s template object not found", alias);
+
+    path = pcm_get_store_path(true);
+    file_name = amxd_object_get_value(cstring_t, backup_file, "FileName", NULL);
+    if(!pcm_tar_extract(path, file_name)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to extract the tarball file");
+        goto exit;
+    }
+
+    if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
+        char* base64_key = NULL;
+        base64_key = amxd_object_get_value(cstring_t, security, "EncryptKey", NULL);
+        pcm_decrypt_dir(path, base64_key);
+        free(base64_key);
+    }
+
+    ret_val = true;
+
+exit:
+    free(file_name);
+    return ret_val;
+}
+
 static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
     const char* pcm_ctrl = pcm_get_ctrl();
@@ -250,25 +352,79 @@ exit:
     return rc;
 }
 
-amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting) {
-    amxd_status_t rc = amxd_status_unknown_error;
-    const char* pcm_ctrl = pcm_get_ctrl();
-    amxc_var_t data;
+static char* add_datetime_prefix_to(const char* file_name, amxc_ts_t now) {
+    char* new_file_name = NULL;
+    size_t new_file_length = 0;
+    char* prefix = (char*) malloc(36 * sizeof(char));
 
-    amxc_var_init(&data);
-    when_str_empty(service, exit);
-    when_str_empty(pcm_ctrl, exit);
+    amxc_ts_format(&now, prefix, 36);
 
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    pcm_backup_file_path(service, &data, usersetting);
+    when_str_empty_trace(file_name, exit, ERROR, "Invlaid Argument");
 
-    if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "load-backup", &data, backup)) {
-        SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function load-backup", pcm_ctrl);
-        goto exit;
-    }
-    rc = amxd_status_ok;
+    new_file_length = strlen(prefix) + strlen("_") + strlen(file_name) + 1;
+    new_file_name = (char*) malloc(new_file_length * sizeof(char));
+
+    snprintf(new_file_name, new_file_length, "%s_%s", prefix, file_name);
 
 exit:
-    amxc_var_clean(&data);
-    return rc;
+    free(prefix);
+    return new_file_name;
+}
+
+static amxd_status_t backup_file_add_instance(const char* file, amxc_ts_t time) {
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_trans_init(&trans);
+
+    when_str_empty(file, exit);
+
+    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", pcm_root_object());
+    when_failed(status, exit);
+
+    when_failed(amxd_trans_add_inst(&trans, 0, NULL), exit);
+    when_failed(amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &time), exit);
+    when_failed(amxd_trans_set_value(cstring_t, &trans, "FileName", file), exit);
+
+    status = amxd_trans_apply(&trans, pcm_get_dm());
+exit:
+    amxd_trans_clean(&trans);
+    return status;
+}
+
+static amxd_status_t backup_file_del_instance(amxd_object_t* inst) {
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_trans_init(&trans);
+
+    when_null(inst, exit);
+
+    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", pcm_root_object());
+    when_failed(status, exit);
+
+    when_failed(amxd_trans_del_inst(&trans, amxd_object_get_index(inst), NULL), exit);
+    status = amxd_trans_apply(&trans, pcm_get_dm());
+exit:
+    amxd_trans_clean(&trans);
+    return status;
+}
+
+void check_backup_file_limit(int max_backup_entries, int number_of_entries) {
+    char* filename = NULL;
+    amxd_object_t* backup_files = NULL;
+
+    backup_files = amxd_dm_findf(pcm_get_dm(), "%s.BackupFile.", pcm_root_object());
+    when_null(backup_files, exit);
+
+    if(number_of_entries >= max_backup_entries) {
+        amxc_llist_it_t* it = amxd_object_first_instance(backup_files);
+        amxd_object_t* first_backup = amxc_container_of(it, amxd_object_t, it);
+
+        when_null(first_backup, exit);
+        filename = amxd_object_get_value(cstring_t, first_backup, "FileName", NULL);
+
+        remove_file(pcm_get_store_path(true), filename);
+        backup_file_del_instance(first_backup);
+    }
+
+exit:
+    free(filename);
+    return;
 }

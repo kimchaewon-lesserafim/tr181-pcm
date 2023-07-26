@@ -83,11 +83,18 @@ typedef struct {
     amxo_parser_t* parser;
 } pcm_test_helper;
 
+typedef enum {
+    success = 0,            /*Mock Function to success*/
+    failed,                 /*Mock Function to failed*/
+    called                  /*Call the real function*/
+} func_return_t;
+
 void pcm_test_helper_setup(pcm_test_helper* helper);
 void pcm_test_helper_teardown(pcm_test_helper* helper);
 void pcm_handle_events(void);
 void pcm_time_read_sigalrm(void);
 void pcm_wait_for_timer_event(void);
+void set_func_return_value(func_return_t value);
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
@@ -103,3 +110,5 @@ int __wrap_tar_open(TAR** t, const char* pathname, tartype_t* type,
                     int oflags, int mode, int options);
 int __wrap_tar_append_file(TAR* t, const char* realname, const char* savename);
 int __wrap_tar_extract_all(TAR* t, char* prefix);
+bool __wrap_pcm_tar_create(const char* path, const char* file_name);
+bool __wrap_pcm_tar_extract(const char* path, const char* file_name);

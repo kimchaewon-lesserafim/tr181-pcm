@@ -78,10 +78,13 @@ extern int __real_tar_open(TAR** t, const char* pathname, tartype_t* type,
                            int oflags, int mode, int options);
 extern int __real_tar_append_file(TAR* t, const char* realname, const char* savename);
 extern int __real_tar_extract_all(TAR* t, char* prefix);
+extern bool __real_pcm_tar_create(const char* path, const char* file_name);
+extern bool __real_pcm_tar_extract(const char* path, const char* file_name);
 
 static amxp_signal_t* signal_handler = NULL;
 static bool request_to_fail = true;
 static int tar_open_to_fail = 0;
+static func_return_t return_function_value = called;
 static bool tar_append_to_fail = true;
 static bool tar_extract_to_fail = true;
 
@@ -95,6 +98,10 @@ static amxd_status_t ExportTest(amxd_object_t* object,
                                 amxd_function_t* func,
                                 amxc_var_t* args,
                                 amxc_var_t* ret);
+
+void set_func_return_value(func_return_t value) {
+    return_function_value = value;
+}
 
 int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
                                  UNUSED const char* const module_name,
@@ -110,6 +117,30 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
         function_called();
     }
     return 0;
+}
+
+bool __wrap_pcm_tar_create(const char* path, const char* file_name) {
+
+    switch(return_function_value) {
+    case success:
+        return true;
+    case failed:
+        return false;
+    default:
+        return __real_pcm_tar_create(path, file_name);
+    }
+}
+
+bool __wrap_pcm_tar_extract(const char* path, const char* file_name) {
+
+    switch(return_function_value) {
+    case success:
+        return true;
+    case failed:
+        return false;
+    default:
+        return __real_pcm_tar_extract(path, file_name);
+    }
 }
 
 int __wrap_access(const char* pathname, int how) {
@@ -176,6 +207,8 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "SetActionStatus", AMXO_FUNC(_SetActionStatus)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "pcm_backup_file_type_changed",
                                             AMXO_FUNC(_pcm_backup_file_type_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "max_backup_file_number_changed",
+                                            AMXO_FUNC(_max_backup_file_number_changed)), 0);
 
 
     assert_int_equal(amxo_parser_parse_file(parser, "../common/pcm-manager_test.odl", root_obj), 0);

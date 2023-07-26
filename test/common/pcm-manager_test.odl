@@ -1,6 +1,7 @@
 %config {
     prefix_ = "X_PRPL-COM_";
     backup_store_path = ".";
+    user_backup_path = "tmp/";
     pcm_modules_path = ".";
 
     import-dirs = [

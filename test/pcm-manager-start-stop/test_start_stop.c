@@ -69,6 +69,7 @@
 #include <amxd/amxd_action.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <malloc.h>
 
 #include "../common/test_helper.h"
@@ -77,16 +78,22 @@
 #include "test_start_stop.h"
 #define  PCM_ROOT_OBJ "X_PRPL-COM_PersistentConfiguration"
 
+#define TEST_ROOT_DIR "tmp/"
+#define CREATE_TEST_DIR "mkdir -p "TEST_ROOT_DIR
+#define REMOVE_TEST_DIR "rm -rf "TEST_ROOT_DIR
+
 
 static pcm_test_helper test_env;
 static amxd_dm_t* test_pcm_get_dm(void);
 
 int test_setup(UNUSED void** state) {
+    assert_int_equal(0, system(CREATE_TEST_DIR));
     pcm_test_helper_setup(&test_env);
     return 0;
 }
 
 int test_teardown(UNUSED void** state) {
+    assert_int_equal(0, system(REMOVE_TEST_DIR));
     pcm_test_helper_teardown(&test_env);
     return 0;
 }
@@ -158,19 +165,46 @@ void test_can_unregister(UNUSED void** state) {
 void test_can_restore(UNUSED void** state) {
     const char* const name = "pcm-test";
     amxd_object_t* service_obj = NULL;
-    amxc_var_t args;
-    amxc_var_init(&args);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "name", name);
 
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, name);
     assert_non_null(service_obj);
     expect_function_call(__wrap_amxm_execute_function);
+    assert_int_equal(_Restore(NULL, NULL, NULL, NULL), amxd_status_ok);
+
+}
+
+void test_can_restore_usersetting(UNUSED void** state) {
+    amxc_ts_t now;
+    amxc_var_t args;
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_trans_init(&trans);
+    const char* alias = "cpe-test";
+    const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
+
+    amxc_ts_now(&now);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_new_key_cstring_t(&args, "FileRef", alias);
+
+    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", PCM_ROOT_OBJ);
+    assert_int_equal(status, amxd_status_ok);
+
+    amxd_trans_add_inst(&trans, 0, alias);
+    amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now);
+    amxd_trans_set_value(cstring_t, &trans, "FileName", file_name);
+    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
+    pcm_handle_events();
+    amxd_trans_clean(&trans);
+
+    set_func_return_value(success);
+    expect_function_call(__wrap_amxm_execute_function);
     assert_int_equal(_Restore(NULL, NULL, &args, NULL), amxd_status_ok);
+    set_func_return_value(called);
 
     amxc_var_clean(&args);
+
 }
 
 void test_service_backup_when_notified(UNUSED void** state) {
@@ -243,7 +277,7 @@ void test_check_Backup(UNUSED void** state) {
     amxc_var_t args;
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "name", name);
+    amxc_var_add_key(bool, &args, "usersetting", false);
 
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
@@ -258,6 +292,53 @@ void test_check_Backup(UNUSED void** state) {
 
     free(status);
     amxc_var_clean(&args);
+}
+
+void test_check_backup_usersetting(UNUSED void** state) {
+    amxc_ts_t now;
+    amxc_var_t args;
+    amxd_trans_t trans;
+    amxd_status_t status = amxd_status_unknown_error;
+    amxc_string_t command;
+    const char* alias = "cpe-test";
+    const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
+
+    amxc_string_init(&command, 0);
+    amxc_ts_now(&now);
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(bool, &args, "usersetting", true);
+
+    amxd_trans_init(&trans);
+    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", PCM_ROOT_OBJ);
+    assert_int_equal(status, amxd_status_ok);
+
+    amxd_trans_add_inst(&trans, 0, alias);
+    amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now);
+    amxd_trans_set_value(cstring_t, &trans, "FileName", file_name);
+    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
+    pcm_handle_events();
+    amxd_trans_clean(&trans);
+
+    amxc_string_setf(&command, "touch %s%s", TEST_ROOT_DIR, file_name);
+    assert_int_equal(0, system(amxc_string_get(&command, 0)));
+
+    amxd_trans_init(&trans);
+    status = amxd_trans_select_pathf(&trans, "%s.", PCM_ROOT_OBJ);
+    assert_int_equal(status, amxd_status_ok);
+    amxd_trans_set_value(int32_t, &trans, "MaxBackupFileNumberOfEntries", 0);
+    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
+    pcm_handle_events();
+    amxd_trans_clean(&trans);
+
+    set_func_return_value(success);
+    expect_function_call(__wrap_amxm_execute_function);
+    assert_int_equal(_Backup(NULL, NULL, &args, NULL), amxd_status_ok);
+    set_func_return_value(called);
+
+    amxc_var_clean(&args);
+    amxc_string_clean(&command);
+
 }
 
 void test_support_service_restart(UNUSED void** state) {

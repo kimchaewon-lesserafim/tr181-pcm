@@ -78,11 +78,11 @@
 #include <malloc.h>
 #include <amxm/amxm.h>
 #include <string.h>
+#include <time.h>
 #include "dm_pcm.h"
 #include "dm_pcm_mngr.h"
 #include "dm_pcm_service.h"
 #include "fs_utils.h"
-#include "dm_pcm_crypt.h"
 
 #define PCM_ROOT_OBJ_BASE "PersistentConfiguration"
 #define STR_EMPTY(x) (x) == NULL || (x)[0] == '\0'
@@ -284,9 +284,6 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
                       UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
-    amxd_object_t* security = NULL;
-    const char* path = NULL;
-    char* base64_key = NULL;
     bool usersetting;
     uint16_t executed_func = 0;
     uint16_t failed_func = 0;
@@ -295,11 +292,9 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     set_state_of("BackupStatus", "OnGoing");
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
-    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
     usersetting = GET_BOOL(args, "usersetting");
 
     when_null(services, exit);
-    when_null(security, exit);
 
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
@@ -314,17 +309,7 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     }
 
     if(usersetting) {
-        path = pcm_get_store_path(usersetting);
-        if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
-            base64_key = amxd_object_get_value(cstring_t, security, "EncryptKey", NULL);
-            pcm_encrypt_dir(path, base64_key);
-            free(base64_key);
-        }
-        if(!pcm_tar_create(path)) {
-            SAH_TRACEZ_ERROR(ME, "Failed to create a tarball file");
-            state = "Error";
-            goto exit;
-        }
+        when_false_status(prepare_usersetting_backup(), exit, state = "Error");
     }
     rc = amxd_status_ok;
 
@@ -340,31 +325,22 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
                        UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
-    amxd_object_t* security = NULL;
-    const char* path = NULL;
-    char* base64_key = NULL;
-    bool usersetting;
+    bool usersetting = false;
     uint16_t executed_func = 0;
     uint16_t failed_func = 0;
+    const char* alias = NULL;
     const char* state = "Error";
 
     set_state_of("RestoreStatus", "OnGoing");
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
-    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
-    usersetting = GET_BOOL(args, "usersetting");
+    alias = GET_CHAR(args, "FileRef");
 
     when_null(services, exit);
-    when_null(security, exit);
 
-    if(usersetting) {
-        path = pcm_get_store_path(usersetting);
-        pcm_tar_extract(path);
-        if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
-            base64_key = amxd_object_get_value(cstring_t, security, "EncryptKey", NULL);
-            pcm_decrypt_dir(path, base64_key);
-            free(base64_key);
-        }
+    if(!(STR_EMPTY(alias))) {
+        usersetting = true;
+        when_false(prepare_usersetting_restore(alias), exit);
     }
 
     amxd_object_for_each(instance, it, services) {

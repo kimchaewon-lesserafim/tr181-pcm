@@ -90,7 +90,6 @@
 #undef ME
 #endif
 
-#define PCMTAR_NAME "pcm.tar"
 #define ME "pcm"
 
 amxc_llist_t* files_from_path(const char* path) {
@@ -149,6 +148,25 @@ exit:
     return exist;
 }
 
+int remove_file(const char* path, const char* filename) {
+    int rc = -1;
+    amxc_string_t fullpath;
+
+    amxc_string_init(&fullpath, 0);
+
+    when_str_empty_trace(filename, exit, ERROR, "filename is empty");
+    when_str_empty_trace(path, exit, ERROR, "path is empty");
+
+    when_false_trace(directory_exist(path), exit, ERROR, "Directory does not exist");
+    amxc_string_appendf(&fullpath, "%s/%s", path, filename);
+    when_false_trace(file_exist(amxc_string_get(&fullpath, 0)), exit, ERROR, "File does not exist");
+
+    rc = remove(amxc_string_get(&fullpath, 0));
+exit:
+    amxc_string_clean(&fullpath);
+    return rc;
+}
+
 amxd_status_t mkdir_p(const char* path) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxc_string_t current_path;
@@ -186,9 +204,9 @@ exit:
 }
 
 
-bool pcm_tar_create(const char* path) {
+bool pcm_tar_create(const char* path, const char* file_name) {
     bool ret = true;
-    SAH_TRACEZ_INFO(ME, "Create a tarball with the files located in the directory %s", path);
+    SAH_TRACEZ_INFO(ME, "Create a tarball with the files located in the directory %s/%s", path, file_name);
 
 #if defined(CONFIG_SAH_AMX_PCM_TARBALL) && CONFIG_SAH_AMX_PCM_TARBALL
 
@@ -197,6 +215,7 @@ bool pcm_tar_create(const char* path) {
     amxc_llist_t* directories = NULL;
 
     when_str_empty_status(path, exit, ret = false);
+    when_str_empty_status(file_name, exit, ret = false);
     SAH_TRACE_INFO("Creating tarball of the directory '%s' ", path);
 
     if(!directory_exist(path)) {
@@ -210,7 +229,7 @@ bool pcm_tar_create(const char* path) {
 
     amxc_string_init(&tarfile, 0);
     amxc_string_set(&tarfile, path);
-    amxc_string_appendf(&tarfile, "/%s", PCMTAR_NAME);
+    amxc_string_appendf(&tarfile, "/%s", file_name);
 
     if(tar_open(&t, amxc_string_get(&tarfile, 0), NULL, O_WRONLY | O_CREAT, 0644, TAR_GNU) == -1) {
         SAH_TRACEZ_ERROR(ME, "tar_open(): '%s'", strerror(errno));
@@ -260,9 +279,9 @@ exit:
     return ret;
 }
 
-bool pcm_tar_extract(const char* path) {
+bool pcm_tar_extract(const char* path, const char* file_name) {
     bool ret = true;
-    SAH_TRACEZ_INFO(ME, "Extarct tar files located in the directory %s", path);
+    SAH_TRACEZ_INFO(ME, "Extarct tar files located in the directory %s/%s", path, file_name);
 
 #if defined(CONFIG_SAH_AMX_PCM_TARBALL) && CONFIG_SAH_AMX_PCM_TARBALL
     TAR* t = NULL;
@@ -270,10 +289,11 @@ bool pcm_tar_extract(const char* path) {
     const char* tarfile_str = NULL;
 
     when_str_empty_status(path, exit, ret = false);
+    when_str_empty_status(file_name, exit, ret = false);
 
     amxc_string_init(&tarfile, 0);
     amxc_string_set(&tarfile, path);
-    amxc_string_appendf(&tarfile, "/%s", PCMTAR_NAME);
+    amxc_string_appendf(&tarfile, "/%s", file_name);
     tarfile_str = amxc_string_get(&tarfile, 0);
 
     if(!file_exist(tarfile_str)) {
@@ -294,10 +314,6 @@ bool pcm_tar_extract(const char* path) {
         SAH_TRACEZ_ERROR(ME, "tar_extract_all(): '%s'", strerror(errno));
         ret = false;
         goto free;
-    }
-
-    if(remove(tarfile_str) != 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to delete %s", tarfile_str);
     }
 
 free:
