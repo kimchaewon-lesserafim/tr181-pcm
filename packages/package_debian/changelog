@@ -1,3 +1,9 @@
+pcm-manager (0.12.0) unstable; urgency=medium
+
+  * [tr181-pcm] Store multiple Usersetting backup files
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 26 Jul 2023 11:47:59 +0000
+
 pcm-manager (0.11.1) unstable; urgency=medium
 
   * Init script has no shutdown function

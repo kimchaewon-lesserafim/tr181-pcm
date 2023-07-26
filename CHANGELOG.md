@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.12.0 - 2023-07-26(11:47:58 +0000)
+
+### New
+
+- [tr181-pcm] Store multiple Usersetting backup files
+
 ## Release v0.11.1 - 2023-07-04(15:04:26 +0000)
 
 ### Fixes
