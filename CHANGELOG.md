@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.0 - 2023-08-02(07:46:42 +0000)
+
+### New
+
+- [tr181-pcm] Clean up the code of pcm-manager
+
 ## Release v0.12.0 - 2023-07-26(11:47:58 +0000)
 
 ### New
