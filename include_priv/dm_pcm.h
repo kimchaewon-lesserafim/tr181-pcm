@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -96,66 +98,29 @@ typedef enum {
     pcm_filetype_xml,                 /*XML filetype*/
 } pcm_filetype_t;
 
+typedef enum {
+    Disable = 0,
+    Enable = 1,
+    ForceEnable = 2
+} pcm_auto_sync_t;
+
 #define pcm_mod_max    (pcm_filetype_xml + 1)      /* Last pcm_filetype_t plus one */
+#define STR_EMPTY(x) (x) == NULL || (x)[0] == '\0'
 
 const char* pcm_root_object(void);
-
 amxd_dm_t* PRIVATE pcm_get_dm(void);
-
 amxo_parser_t* PRIVATE pcm_get_parser(void);
-
 const char* PRIVATE pcm_get_prefix(void);
-
 const char* PRIVATE pcm_get_store_path(bool usersetting);
-
 const char* PRIVATE pcm_get_modules_path(void);
-
 amxb_bus_ctx_t* PRIVATE pcm_get_context(void);
-
+amxc_llist_it_t* PRIVATE add_scheduler_string(const char* text);
 const char* PRIVATE pcm_get_ctrl(void);
-
-amxd_object_t* PRIVATE pcm_get_service(const char* name);
-
 void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args, bool usersetting);
-
+amxd_object_t* PRIVATE pcm_get_service(const char* name);
 pcm_filetype_t PRIVATE pcm_get_file_type(void);
 
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-
-amxd_status_t _registerSvc(amxd_object_t* object,
-                           amxd_function_t* func,
-                           amxc_var_t* args,
-                           amxc_var_t* ret);
-
-amxd_status_t _unregisterSvc(amxd_object_t* object,
-                             amxd_function_t* func,
-                             amxc_var_t* args,
-                             amxc_var_t* ret);
-
-amxd_status_t _ServiceConfigurationChanged(amxd_object_t* object,
-                                           amxd_function_t* func,
-                                           amxc_var_t* args,
-                                           amxc_var_t* ret);
-
-amxd_status_t _Import(amxd_object_t* object,
-                      amxd_function_t* func,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
-
-amxd_status_t _Backup(amxd_object_t* object,
-                      amxd_function_t* func,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
-
-amxd_status_t _Restore(amxd_object_t* object,
-                       amxd_function_t* func,
-                       amxc_var_t* args,
-                       amxc_var_t* ret);
-
-amxd_status_t _SetActionStatus(amxd_object_t* object,
-                               amxd_function_t* func,
-                               amxc_var_t* args,
-                               amxc_var_t* ret);
 
 amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     amxd_param_t* param,
@@ -163,12 +128,6 @@ amxd_status_t _check_is_empty_or_in(amxd_object_t* object,
                                     const amxc_var_t* const args,
                                     amxc_var_t* const retval,
                                     void* priv);
-
-amxd_status_t _SystemStartupFinished(amxd_object_t* object,
-                                     amxd_function_t* func,
-                                     amxc_var_t* args,
-                                     amxc_var_t* ret);
-
 
 #ifdef __cplusplus
 }

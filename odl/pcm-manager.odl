@@ -26,7 +26,8 @@
     };
     trace-zones = {
         pcm = 200,
-        pcm_json = 200
+        pcm_json = 200,
+        pcm_xml = 200
         };
 
     pcm_svc_config = {

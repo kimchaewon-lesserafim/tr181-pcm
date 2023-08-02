@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -70,7 +70,7 @@
 #include "dm_pcm_event.h"
 #include "dm_pcm_service.h"
 
-#define ME "pcm_event"
+#define ME "pcm"
 
 static void set_controller(const char* backup_fle_type);
 /**
@@ -145,3 +145,4 @@ exit:
     amxd_trans_clean(&transaction);
     return;
 }
+#undef ME

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -137,12 +137,11 @@ exit:
 }
 
 bool file_exist(const char* filename) {
-    struct stat file_stat;
     bool exist = false;
-    memset(&file_stat, 0, sizeof(struct stat));
-
     when_str_empty(filename, exit);
-    exist = (stat(filename, &file_stat) != -1);
+
+    exist = (0 == access(filename, F_OK));
+
 
 exit:
     return exist;

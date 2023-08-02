@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,6 +72,7 @@
 
 #include "test_helper.h"
 #include "dm_pcm.h"
+#include "dm_pcm_rpc.h"
 #include "dm_pcm_event.h"
 
 extern int __real_tar_open(TAR** t, const char* pathname, tartype_t* type,

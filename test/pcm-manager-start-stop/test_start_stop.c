@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -74,6 +74,7 @@
 
 #include "../common/test_helper.h"
 #include "dm_pcm.h"
+#include "dm_pcm_rpc.h"
 
 #include "test_start_stop.h"
 #define  PCM_ROOT_OBJ "X_PRPL-COM_PersistentConfiguration"
@@ -302,6 +303,9 @@ void test_check_backup_usersetting(UNUSED void** state) {
     amxc_string_t command;
     const char* alias = "cpe-test";
     const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
+
+    will_return(__wrap_access, 0);
+    will_return(__wrap_access, 0);
 
     amxc_string_init(&command, 0);
     amxc_ts_now(&now);

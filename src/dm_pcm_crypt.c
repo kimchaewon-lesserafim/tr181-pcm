@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -85,11 +85,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 
-#ifdef ME
-#undef ME
-#endif
-
-#define ME "pcm-crypt"
+#define ME "pcm"
 #define PCM_BUFFERSIZE 524288
 size_t KEY_SIZE = 128;
 #define KEY_SIZE_BYTES (KEY_SIZE / 8)
@@ -127,11 +123,8 @@ static bool write_to_file(const char* filename, const char* content, size_t cont
 
 bool pcm_encrypt_dir(const char* path, const char* base64_key) {
     bool rv = false;
-    size_t outbufsize = 0;
     amxc_llist_t* files = NULL;
     amxc_string_t encrypt_file;
-    const char* file_str = NULL;
-    const char* encrypt_file_str = NULL;
     unsigned char* outbuf = NULL;
 
     when_str_empty_trace(path, exit, ERROR, "Invalid argument");
@@ -144,6 +137,9 @@ bool pcm_encrypt_dir(const char* path, const char* base64_key) {
     when_null_trace(files, exit, WARNING, "Directory: %s doesn't contain any file", path);
 
     amxc_llist_for_each(iter, files) {
+        size_t outbufsize = 0;
+        const char* file_str = NULL;
+        const char* encrypt_file_str = NULL;
         amxc_string_t* file = amxc_container_of(iter, amxc_string_t, it);
         amxc_string_init(&encrypt_file, 0);
 
@@ -186,11 +182,8 @@ exit:
 
 bool pcm_decrypt_dir(const char* path, const char* base64_key) {
     bool rv = false;
-    size_t outbufsize = 0;
     amxc_llist_t* files = NULL;
     amxc_string_t decrypt_file;
-    const char* file_str = NULL;
-    const char* decrypt_file_str = NULL;
     unsigned char* outbuf = NULL;
 
     when_str_empty_trace(path, exit, ERROR, "Invalid argument");
@@ -203,6 +196,9 @@ bool pcm_decrypt_dir(const char* path, const char* base64_key) {
     when_null_trace(files, exit, WARNING, "Directory: %s doesn't contain any file", path);
 
     amxc_llist_for_each(iter, files) {
+        size_t outbufsize = 0;
+        const char* file_str = NULL;
+        const char* decrypt_file_str = NULL;
         amxc_string_t* file = amxc_container_of(iter, amxc_string_t, it);
         amxc_string_init(&decrypt_file, 0);
 

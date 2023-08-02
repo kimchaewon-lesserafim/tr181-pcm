@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -82,10 +82,6 @@
 #include "dm_pcm_mngr.h"
 #include "dm_pcm.h"
 
-#ifdef ME
-#undef ME
-#endif
-
 #define ME "pcm"
 
 static int dm_mngr_load_controllers(void);
@@ -127,7 +123,6 @@ static int dm_mngr_load_controllers(void) {
     amxd_object_t* routing = amxd_dm_findf(dm, "%s", pcm_root_object());
     const amxc_var_t* controllers = amxd_object_get_param_value(routing, "SupportedControllers");
     amxc_var_t lcontrollers;
-    amxm_shared_object_t* so = NULL;
     amxc_string_t mod_path;
 
     amxc_var_init(&lcontrollers);
@@ -136,10 +131,14 @@ static int dm_mngr_load_controllers(void) {
     amxc_var_convert(&lcontrollers, controllers, AMXC_VAR_ID_LIST);
     amxc_var_for_each(controller, &lcontrollers) {
         const char* name = GET_CHAR(controller, NULL);
+        amxm_shared_object_t* so = NULL;
+
         amxc_string_setf(&mod_path, "%s/%s.so", pcm_get_modules_path(), name);
         SAH_TRACEZ_INFO(ME, "Loading controller '%s' (file = %s)", name, amxc_string_get(&mod_path, 0));
+
         retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
         SAH_TRACEZ_INFO(ME, "Loading controller '%s' returned %d", name, retval);
+
         when_failed(retval, exit);
     }
 
