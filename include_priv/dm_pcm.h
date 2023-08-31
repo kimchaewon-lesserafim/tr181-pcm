@@ -110,7 +110,6 @@ typedef enum {
 const char* pcm_root_object(void);
 amxd_dm_t* PRIVATE pcm_get_dm(void);
 amxo_parser_t* PRIVATE pcm_get_parser(void);
-const char* PRIVATE pcm_get_prefix(void);
 const char* PRIVATE pcm_get_store_path(bool usersetting);
 const char* PRIVATE pcm_get_modules_path(void);
 amxb_bus_ctx_t* PRIVATE pcm_get_context(void);

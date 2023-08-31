@@ -77,7 +77,7 @@
 #include "dm_pcm_rpc.h"
 
 #include "test_start_stop.h"
-#define  PCM_ROOT_OBJ "X_PRPL-COM_PersistentConfiguration"
+#define  PCM_ROOT_OBJ "PersistentConfiguration"
 
 #define TEST_ROOT_DIR "tmp/"
 #define CREATE_TEST_DIR "mkdir -p "TEST_ROOT_DIR
@@ -260,7 +260,7 @@ void test_check_import(UNUSED void** state) {
 
     content = amxc_var_add_key(amxc_htable_t, &args, "content", NULL);
     content = amxc_var_add_key(amxc_htable_t, content, "upc", NULL);
-    content = amxc_var_add_key(amxc_htable_t, content, "X_PRPL-COM_PersistentConfiguration.Config.Security.", NULL);
+    content = amxc_var_add_key(amxc_htable_t, content, "PersistentConfiguration.Config.Security.", NULL);
     amxc_var_add_key(bool, content, "EncryptUserFile", true);
 
     assert_int_equal(_Import(NULL, NULL, &args, NULL), amxd_status_ok);

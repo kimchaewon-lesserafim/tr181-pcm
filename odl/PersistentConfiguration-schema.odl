@@ -5,7 +5,7 @@
  */
 
 %define {
-    select '${prefix_}PersistentConfiguration.Service' {
+    select 'PersistentConfiguration.Service' {
         /**
          * List of registered Schema
          *

@@ -5,12 +5,12 @@
  */
 
 %define {
-    %persistent object '${prefix_}PersistentConfiguration' {
+    %persistent object 'PersistentConfiguration' {
 
        %protected %read-only csv_string SupportedControllers = "mod-pcm-json,mod-pcm-xml";
 
        %protected string Controller = "mod-pcm-json" {
-            on action validate call check_is_empty_or_in "${prefix_}PersistentConfiguration.SupportedControllers";
+            on action validate call check_is_empty_or_in "PersistentConfiguration.SupportedControllers";
        }
 
       /**
@@ -178,11 +178,11 @@ include "PersistentConfiguration-config.odl";
 
 %populate {
     on event "dm:object-changed" call pcm_backup_file_type_changed
-        filter 'path == "${prefix_}PersistentConfiguration.Config." and
+        filter 'path == "PersistentConfiguration.Config." and
         contains("parameters.BackupFileType")';
     
     on event "dm:object-changed" call max_backup_file_number_changed
-        filter 'path == "${prefix_}PersistentConfiguration." and
+        filter 'path == "PersistentConfiguration." and
         contains("parameters.MaxBackupFileNumberOfEntries")';
 
 }

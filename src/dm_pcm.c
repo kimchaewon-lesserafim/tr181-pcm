@@ -123,7 +123,7 @@ static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     pcm.parser = parser;
     pcm.context = resolve_context(parser);
     amxc_string_new(&pcm.root_object, 0);
-    amxc_string_setf(pcm.root_object, "%s%s", pcm_get_prefix(), PCM_ROOT_OBJ_BASE);
+    amxc_string_setf(pcm.root_object, "%s", PCM_ROOT_OBJ_BASE);
 
     if(!directory_exist(pcm_get_store_path(usersetting))) {
         (void) mkdir_p(pcm_get_store_path(usersetting));
@@ -163,11 +163,6 @@ amxd_dm_t* pcm_get_dm(void) {
 
 amxo_parser_t* PRIVATE pcm_get_parser(void) {
     return pcm.parser;
-}
-
-const char* PRIVATE pcm_get_prefix(void) {
-    amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), "prefix_");
-    return amxc_var_constcast(cstring_t, setting);
 }
 
 const char* PRIVATE pcm_get_store_path(bool usersetting) {

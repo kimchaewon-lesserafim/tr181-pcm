@@ -15,7 +15,7 @@ case $1 in
         fi
         ;;
     debuginfo)
-        ubus-cli "X_PRPL-COM_PersistentConfiguration.?"
+        ubus-cli "PersistentConfiguration.?"
         ;;
     restart)
         $0 stop

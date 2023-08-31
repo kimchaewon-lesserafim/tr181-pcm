@@ -323,7 +323,7 @@ amxd_status_t _Import(UNUSED amxd_object_t* object,
     when_null(args, exit);
     content = GETP_ARG(args, "content.upc");
     security = amxc_var_get_key(content,
-                                "X_PRPL-COM_PersistentConfiguration.Config.Security.",
+                                "PersistentConfiguration.Config.Security.",
                                 AMXC_VAR_FLAG_DEFAULT);
     when_null(security, exit);
 
