@@ -1,3 +1,9 @@
+pcm-manager (0.14.0) unstable; urgency=medium
+
+  * Move datamodel prefixes to the device proxy
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 31 Aug 2023 13:52:30 +0000
+
 pcm-manager (0.13.1) unstable; urgency=medium
 
   * [tr181-DeviceInfo] Crash of ReadUsersetting and WriteUsersetting rpcs
