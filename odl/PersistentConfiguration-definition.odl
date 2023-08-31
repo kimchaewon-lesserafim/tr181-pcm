@@ -70,7 +70,7 @@
        * @param data registration data
        * 
        * @error service already registered, invalid parameter,
-       * @return void
+       * @return htable
        *
        * @version 1.0
        */
@@ -119,6 +119,15 @@
         * @version 1.0
         */
         %persistent uint32 MaxBackupFileNumberOfEntries = 6;
+
+        /**
+        * Adds a new backup file to the BackupFile template object.
+        * @param FileName will be expanded with the date prefix.
+        * @return htable
+        *
+        * @version 1.0
+        */
+        htable AddBackupFile(%in %mandatory string FileName);
 
         /**
          * List of usersetting backup files.

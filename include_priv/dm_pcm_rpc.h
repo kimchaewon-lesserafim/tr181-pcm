@@ -109,6 +109,11 @@ amxd_status_t _SetActionStatus(amxd_object_t* object,
                                amxc_var_t* args,
                                amxc_var_t* ret);
 
+amxd_status_t _AddBackupFile(amxd_object_t* object,
+                             amxd_function_t* func,
+                             amxc_var_t* args,
+                             amxc_var_t* ret);
+
 
 #ifdef __cplusplus
 }

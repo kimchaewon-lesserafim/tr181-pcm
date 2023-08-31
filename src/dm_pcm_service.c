@@ -79,9 +79,7 @@
 #define PCMTAR_NAME "user_backup.tar"
 #define ME "pcm"
 
-static amxd_status_t backup_file_add_instance(const char* file, amxc_ts_t time);
 static amxd_status_t backup_file_del_instance(amxd_object_t* inst);
-static char* add_datetime_prefix_to(const char* file_name, amxc_ts_t now);
 static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting);
 static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
 
@@ -244,17 +242,14 @@ exit:
     return rc;
 }
 
-bool prepare_usersetting_backup(void) {
+bool prepare_usersetting_backup(amxc_var_t* results) {
     bool ret_val = false;
     amxd_object_t* security = NULL;
     amxd_object_t* root_obj = NULL;
     const char* path = NULL;
-    char* file_name = NULL;
+    const char* file_name = NULL;
     int max_backup_entries = 0;
     int number_of_entries = 0;
-    amxc_ts_t now;
-
-    amxc_ts_now(&now);
 
     root_obj = amxd_dm_findf(pcm_get_dm(), "%s", pcm_root_object());
     security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
@@ -269,9 +264,11 @@ bool prepare_usersetting_backup(void) {
         free(base64_key);
     }
 
-    file_name = add_datetime_prefix_to(PCMTAR_NAME, now);
-    when_false_trace(pcm_tar_create(path, file_name), exit, ERROR, "Failed to create a tarball file");
-    when_failed_trace(backup_file_add_instance(file_name, now), exit, ERROR, "Failed to add BackupFile instance");
+    when_failed_trace(pcm_add_backup_file(PCMTAR_NAME, results), exit, ERROR, "Failed to add new BackupFile instance");
+    file_name = GET_CHAR(results, "FileName");
+    if(!pcm_tar_create(path, file_name)) {
+        SAH_TRACE_ERROR("Failed to create a tarball file");
+    }
 
     max_backup_entries = amxd_object_get_value(int32_t, root_obj, "MaxBackupFileNumberOfEntries", NULL);
     number_of_entries = amxd_object_get_value(int32_t, root_obj, "BackupFileNumberOfEntries", NULL);
@@ -279,8 +276,48 @@ bool prepare_usersetting_backup(void) {
     ret_val = true;
 
 exit:
-    free(file_name);
     return ret_val;
+}
+
+amxd_status_t pcm_add_backup_file(const char* filename, amxc_var_t* results) {
+    amxc_ts_t now;
+    amxd_trans_t trans;
+    char* prefix = NULL;
+    amxc_string_t date_filename;
+    amxd_status_t ret = amxd_status_unknown_error;
+    char* alias = NULL;
+
+    amxc_ts_now(&now);
+    amxc_string_init(&date_filename, 0);
+    amxd_trans_init(&trans);
+
+    when_str_empty_trace(filename, exit, ERROR, "filename argument is empty");
+    when_null_trace(results, exit, ERROR, "results argument is null");
+
+    prefix = (char*) malloc(36 * sizeof(char));
+    amxc_ts_format(&now, prefix, 36);
+    amxc_string_setf(&date_filename, "%s_%s", prefix, filename);
+
+    ret = amxd_trans_select_pathf(&trans, "%s.BackupFile.", pcm_root_object());
+    when_failed(ret, exit);
+
+    when_failed(amxd_trans_add_inst(&trans, 0, NULL), exit);
+    when_failed(amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now), exit);
+    when_failed(amxd_trans_set_value(cstring_t, &trans, "FileName", amxc_string_get(&date_filename, 0)), exit);
+    ret = amxd_trans_apply(&trans, pcm_get_dm());
+
+    alias = amxd_object_get_value(cstring_t, trans.current, "Alias", NULL);
+    amxc_var_set_type(results, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, results, "Alias", alias);
+    amxc_var_add_key(amxc_ts_t, results, "CreationDate", &now);
+    amxc_var_add_key(cstring_t, results, "FileName", amxc_string_get(&date_filename, 0));
+
+exit:
+    free(prefix);
+    free(alias);
+    amxd_trans_clean(&trans);
+    amxc_string_clean(&date_filename);
+    return ret;
 }
 
 bool prepare_usersetting_restore(const char* alias) {
@@ -350,44 +387,6 @@ exit:
     amxc_var_clean(&ret);
     amxc_var_clean(&data);
     return rc;
-}
-
-static char* add_datetime_prefix_to(const char* file_name, amxc_ts_t now) {
-    char* new_file_name = NULL;
-    size_t new_file_length = 0;
-    char* prefix = (char*) malloc(36 * sizeof(char));
-
-    amxc_ts_format(&now, prefix, 36);
-
-    when_str_empty_trace(file_name, exit, ERROR, "Invlaid Argument");
-
-    new_file_length = strlen(prefix) + strlen("_") + strlen(file_name) + 1;
-    new_file_name = (char*) malloc(new_file_length * sizeof(char));
-
-    snprintf(new_file_name, new_file_length, "%s_%s", prefix, file_name);
-
-exit:
-    free(prefix);
-    return new_file_name;
-}
-
-static amxd_status_t backup_file_add_instance(const char* file, amxc_ts_t time) {
-    amxd_trans_t trans;
-    amxd_status_t status = amxd_trans_init(&trans);
-
-    when_str_empty(file, exit);
-
-    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", pcm_root_object());
-    when_failed(status, exit);
-
-    when_failed(amxd_trans_add_inst(&trans, 0, NULL), exit);
-    when_failed(amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &time), exit);
-    when_failed(amxd_trans_set_value(cstring_t, &trans, "FileName", file), exit);
-
-    status = amxd_trans_apply(&trans, pcm_get_dm());
-exit:
-    amxd_trans_clean(&trans);
-    return status;
 }
 
 static amxd_status_t backup_file_del_instance(amxd_object_t* inst) {

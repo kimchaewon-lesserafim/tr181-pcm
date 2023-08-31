@@ -298,6 +298,7 @@ void test_check_Backup(UNUSED void** state) {
 void test_check_backup_usersetting(UNUSED void** state) {
     amxc_ts_t now;
     amxc_var_t args;
+    amxc_var_t ret;
     amxd_trans_t trans;
     amxd_status_t status = amxd_status_unknown_error;
     amxc_string_t command;
@@ -310,6 +311,7 @@ void test_check_backup_usersetting(UNUSED void** state) {
     amxc_string_init(&command, 0);
     amxc_ts_now(&now);
     amxc_var_init(&args);
+    amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(bool, &args, "usersetting", true);
 
@@ -337,10 +339,11 @@ void test_check_backup_usersetting(UNUSED void** state) {
 
     set_func_return_value(success);
     expect_function_call(__wrap_amxm_execute_function);
-    assert_int_equal(_Backup(NULL, NULL, &args, NULL), amxd_status_ok);
+    assert_int_equal(_Backup(NULL, NULL, &args, &ret), amxd_status_ok);
     set_func_return_value(called);
 
     amxc_var_clean(&args);
+    amxc_var_clean(&ret);
     amxc_string_clean(&command);
 
 }
