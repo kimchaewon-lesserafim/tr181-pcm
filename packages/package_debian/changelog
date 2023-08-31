@@ -1,3 +1,9 @@
+pcm-manager (0.13.1) unstable; urgency=medium
+
+  * [tr181-DeviceInfo] Crash of ReadUsersetting and WriteUsersetting rpcs
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 31 Aug 2023 09:14:10 +0000
+
 pcm-manager (0.13.0) unstable; urgency=medium
 
   * [tr181-pcm] Clean up the code of pcm-manager

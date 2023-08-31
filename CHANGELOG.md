@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.1 - 2023-08-31(09:14:10 +0000)
+
+### Fixes
+
+- [tr181-DeviceInfo] Crash of ReadUsersetting and WriteUsersetting rpcs
+
 ## Release v0.13.0 - 2023-08-02(07:46:42 +0000)
 
 ### New
