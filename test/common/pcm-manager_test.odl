@@ -1,5 +1,5 @@
 %config {
-    backup_store_path = ".";
+    backup_store_path = "tmp/";
     user_backup_path = "tmp/";
     pcm_modules_path = ".";
 

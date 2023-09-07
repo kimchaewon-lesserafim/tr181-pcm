@@ -31,7 +31,8 @@
 
     pcm_svc_config = {
         "Objects" = "PersistentConfiguration",
-        "Flags" = "upc,usersetting"
+        "Flags" = "upc,usersetting",
+        "BackupFiles" = "pcm-manager"
     };
 }
 

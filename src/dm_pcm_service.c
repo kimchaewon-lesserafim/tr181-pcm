@@ -124,7 +124,7 @@ amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting) {
         goto exit;
     }
 
-    path = (strcmp(name, "pcm-manager") == 0) ? "1." : "1.args";
+    path = (strstr(name, "pcm-manager") != NULL) ? "1." : "1.args";
     amxc_var_copy(&exp_data, amxc_var_get_path(&ret, path, AMXC_VAR_FLAG_DEFAULT));
 
     if(AMXB_STATUS_OK != pcm_store_backup(name, &exp_data, usersetting)) {
@@ -219,17 +219,26 @@ exit:
     return rc;
 }
 
-amxd_status_t pcm_load_backup(const char* service, amxc_var_t* const backup, bool usersetting) {
+amxd_status_t pcm_load_backup(const char* filename, amxc_var_t* const backup, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
     const char* pcm_ctrl = pcm_get_ctrl();
     amxc_var_t data;
+    const char* file_path = NULL;
+
+    SAH_TRACEZ_INFO(ME, "Loading Backup for %s", filename);
 
     amxc_var_init(&data);
-    when_str_empty(service, exit);
+    when_str_empty(filename, exit);
     when_str_empty(pcm_ctrl, exit);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    pcm_backup_file_path(service, &data, usersetting);
+    pcm_backup_file_path(filename, &data, usersetting);
+    file_path = GET_CHAR(&data, "name");
+    if(!file_exist(file_path)) {
+        SAH_TRACEZ_WARNING(ME, "%s : No such file or directory", file_path);
+        rc = amxd_status_file_not_found;
+        goto exit;
+    }
 
     if(0 != amxm_execute_function(pcm_ctrl, pcm_mod_names[pcm_get_file_type()], "load-backup", &data, backup)) {
         SAH_TRACEZ_ERROR(ME, "Cannot execute ctrl %s function load-backup", pcm_ctrl);

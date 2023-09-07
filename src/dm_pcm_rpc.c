@@ -234,17 +234,10 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
 
     amxd_status_t status = amxd_status_unknown_error;
     const cstring_t name = NULL;
-    const char* path = NULL;
-    bool usersetting = false;
     amxc_var_t* data = NULL;
     amxc_var_t* info = NULL;
-    amxc_var_t service;
 
     amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
-
-    amxc_var_init(&service);
-    amxc_var_set_type(&service, AMXC_VAR_ID_HTABLE);
-
     when_null(args, exit);
 
     name = GET_CHAR(args, "name");
@@ -260,15 +253,27 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
         status = amxd_status_ok;
     }
 
-    pcm_backup_file_path(name, &service, usersetting);
-    path = GET_CHAR(&service, "name");
+    if(pcm_should_restore(name)) {
+        amxd_status_t restore_status = pcm_load_backup(name, ret, false);
 
-    if(file_exist(path) && pcm_should_restore(name)) {
-        SAH_TRACEZ_INFO(ME, "Loading Backup for %s", name);
-        pcm_load_backup(name, ret, usersetting);
+        if(restore_status == amxd_status_file_not_found) {
+            const char* backup_file = NULL;
+            SAH_TRACEZ_INFO(ME, "Try to restore with alternate backup file");
+            backup_file = GET_CHAR(info, "backup_file");
+            if(amxd_status_ok == pcm_load_backup(backup_file, ret, false)) {
+                amxc_string_t file_to_remove;
+                const char* extension = (pcm_get_file_type() == pcm_filetype_json) ? ".json" : ".xml";
+
+                amxc_string_init(&file_to_remove, 0);
+                amxc_string_setf(&file_to_remove, "%s%s", backup_file, extension);
+
+                remove_file(pcm_get_store_path(false), amxc_string_get(&file_to_remove, 0));
+                amxc_string_clean(&file_to_remove);
+            }
+        }
     }
+
 exit:
-    amxc_var_clean(&service);
     return status;
 }
 

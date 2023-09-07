@@ -164,16 +164,22 @@ void test_can_unregister(UNUSED void** state) {
 }
 
 void test_can_restore(UNUSED void** state) {
+    amxc_string_t command;
     const char* const name = "pcm-test";
     amxd_object_t* service_obj = NULL;
+
+    amxc_string_init(&command, 0);
+    amxc_string_setf(&command, "touch %s%s.json", TEST_ROOT_DIR, name);
+    assert_int_equal(0, system(amxc_string_get(&command, 0)));
 
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, name);
     assert_non_null(service_obj);
     expect_function_call(__wrap_amxm_execute_function);
+    will_return(__wrap_access, 0);
     assert_int_equal(_Restore(NULL, NULL, NULL, NULL), amxd_status_ok);
-
+    amxc_string_clean(&command);
 }
 
 void test_can_restore_usersetting(UNUSED void** state) {
@@ -183,6 +189,8 @@ void test_can_restore_usersetting(UNUSED void** state) {
     amxd_status_t status = amxd_trans_init(&trans);
     const char* alias = "cpe-test";
     const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
+
+    will_return(__wrap_access, 0);
 
     amxc_ts_now(&now);
     amxc_var_init(&args);
@@ -356,9 +364,6 @@ void test_support_service_restart(UNUSED void** state) {
     char* status = NULL;
     amxc_var_t* data = NULL;
     amxc_var_t* info = NULL;
-
-    will_return(__wrap_access, 0);
-    will_return(__wrap_access, 0);
 
     amxc_var_init(&args);
 
