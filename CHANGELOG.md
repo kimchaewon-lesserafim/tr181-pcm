@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.14.1 - 2023-09-07(15:21:21 +0000)
+
+### Fixes
+
+- [tr181-pcm] Objects are not registered with pcm-manager
+
 ## Release v0.14.0 - 2023-08-31(13:52:29 +0000)
 
 ### New

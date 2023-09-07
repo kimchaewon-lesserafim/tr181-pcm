@@ -1,3 +1,9 @@
+pcm-manager (0.14.1) unstable; urgency=medium
+
+  * [tr181-pcm] Objects are not registered with pcm-manager
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 07 Sep 2023 15:21:21 +0000
+
 pcm-manager (0.14.0) unstable; urgency=medium
 
   * Move datamodel prefixes to the device proxy
