@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.15.0 - 2023-10-13(15:16:48 +0000)
+
+### New
+
+- [amxrt][no-root-user][capability drop]pcm-manager must be adapted to run as non-root and lmited capabilities
+
 ## Release v0.14.1 - 2023-09-07(15:21:21 +0000)
 
 ### Fixes

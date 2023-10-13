@@ -1,3 +1,9 @@
+pcm-manager (0.15.0) unstable; urgency=medium
+
+  * [amxrt][no-root-user][capability drop]pcm-manager must be adapted to run as non-root and lmited capabilities
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 13 Oct 2023 15:16:48 +0000
+
 pcm-manager (0.14.1) unstable; urgency=medium
 
   * [tr181-pcm] Objects are not registered with pcm-manager
