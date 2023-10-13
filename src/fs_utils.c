@@ -189,7 +189,7 @@ amxd_status_t mkdir_p(const char* path) {
         c_path = amxc_string_get(&current_path, 0);
         if(!directory_exist(c_path)) {
             SAH_TRACEZ_INFO(ME, "Directory %s not exist create it", c_path);
-            when_failed(mkdir(c_path, 0700), exit);
+            when_failed(mkdir(c_path, 0775), exit);
         }
     }
 
