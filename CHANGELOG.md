@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.16.0 - 2023-10-28(07:12:26 +0000)
+
+### New
+
+- [TR181-pcm] Add support for different backup file types
+
 ## Release v0.15.0 - 2023-10-13(15:16:48 +0000)
 
 ### New

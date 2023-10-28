@@ -1,3 +1,9 @@
+pcm-manager (0.16.0) unstable; urgency=medium
+
+  * [TR181-pcm] Add support for different backup file types
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 28 Oct 2023 07:12:27 +0000
+
 pcm-manager (0.15.0) unstable; urgency=medium
 
   * [amxrt][no-root-user][capability drop]pcm-manager must be adapted to run as non-root and lmited capabilities
