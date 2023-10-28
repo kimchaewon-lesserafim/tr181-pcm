@@ -61,6 +61,7 @@
 ****************************************************************************/
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_lqueue.h>
+#include <amxc/amxc_variant_type.h>
 #include <amxp/amxp_signal.h>
 #include <amxd/amxd_dm.h>
 #include <amxc/amxc_rbuffer.h>

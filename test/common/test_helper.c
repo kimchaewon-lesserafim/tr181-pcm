@@ -206,10 +206,15 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "ExportTest", AMXO_FUNC(ExportTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Restore", AMXO_FUNC(_Restore)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "SetActionStatus", AMXO_FUNC(_SetActionStatus)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "AddBackupFile", AMXO_FUNC(_AddBackupFile)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "pcm_backup_file_type_changed",
                                             AMXO_FUNC(_pcm_backup_file_type_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "max_backup_file_number_changed",
-                                            AMXO_FUNC(_max_backup_file_number_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "max_number_dynamic_files_changed",
+                                            AMXO_FUNC(_max_number_dynamic_files_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "backup_file_added",
+                                            AMXO_FUNC(_backup_file_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "backup_file_removed",
+                                            AMXO_FUNC(_backup_file_removed)), 0);
 
 
     assert_int_equal(amxo_parser_parse_file(parser, "../common/pcm-manager_test.odl", root_obj), 0);

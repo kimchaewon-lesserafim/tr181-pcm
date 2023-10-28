@@ -8,3 +8,4 @@ exported_variant.json
 exported_variant.xml
 openwrt/
 .vscode
+pcm-manager_caps.odl

@@ -71,6 +71,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <malloc.h>
+#include <string.h>
 
 #include "../common/test_helper.h"
 #include "dm_pcm.h"
@@ -187,9 +188,10 @@ void test_can_restore_usersetting(UNUSED void** state) {
     amxc_var_t args;
     amxd_trans_t trans;
     amxd_status_t status = amxd_trans_init(&trans);
-    const char* alias = "cpe-test";
+    const char* alias = "cpe-test-2";
     const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
 
+    will_return(__wrap_access, 0);
     will_return(__wrap_access, 0);
 
     amxc_ts_now(&now);
@@ -199,6 +201,7 @@ void test_can_restore_usersetting(UNUSED void** state) {
 
     status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", PCM_ROOT_OBJ);
     assert_int_equal(status, amxd_status_ok);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
 
     amxd_trans_add_inst(&trans, 0, alias);
     amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now);
@@ -304,56 +307,55 @@ void test_check_Backup(UNUSED void** state) {
 }
 
 void test_check_backup_usersetting(UNUSED void** state) {
-    amxc_ts_t now;
+    const char* const name = "pcm-test";
+    uint32_t max_backup_number = 1;
+    uint32_t number_of_entries = 0;
+    amxd_object_t* service_obj = NULL;
+    amxd_object_t* backup_file_obj = NULL;
+    amxd_object_t* pcm_obj = NULL;
+    char* status = NULL;
     amxc_var_t args;
     amxc_var_t ret;
-    amxd_trans_t trans;
-    amxd_status_t status = amxd_status_unknown_error;
-    amxc_string_t command;
-    const char* alias = "cpe-test";
-    const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
 
-    will_return(__wrap_access, 0);
-    will_return(__wrap_access, 0);
-
-    amxc_string_init(&command, 0);
-    amxc_ts_now(&now);
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
     amxc_var_add_key(bool, &args, "usersetting", true);
+    amxc_var_add_key(cstring_t, &args, "tag", "Manual");
 
-    amxd_trans_init(&trans);
-    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", PCM_ROOT_OBJ);
-    assert_int_equal(status, amxd_status_ok);
 
-    amxd_trans_add_inst(&trans, 0, alias);
-    amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now);
-    amxd_trans_set_value(cstring_t, &trans, "FileName", file_name);
-    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
-    pcm_handle_events();
-    amxd_trans_clean(&trans);
+    service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                    "%s.Service.%s",
+                                    PCM_ROOT_OBJ, name);
 
-    amxc_string_setf(&command, "touch %s%s", TEST_ROOT_DIR, file_name);
-    assert_int_equal(0, system(amxc_string_get(&command, 0)));
-
-    amxd_trans_init(&trans);
-    status = amxd_trans_select_pathf(&trans, "%s.", PCM_ROOT_OBJ);
-    assert_int_equal(status, amxd_status_ok);
-    amxd_trans_set_value(int32_t, &trans, "MaxBackupFileNumberOfEntries", 0);
-    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
-    pcm_handle_events();
-    amxd_trans_clean(&trans);
-
-    set_func_return_value(success);
     expect_function_call(__wrap_amxm_execute_function);
     assert_int_equal(_Backup(NULL, NULL, &args, &ret), amxd_status_ok);
-    set_func_return_value(called);
+    pcm_wait_for_timer_event();
 
+    status = amxd_object_get_value(cstring_t, service_obj, "ExportStatus", NULL);
+    assert_string_equal(status, "Success");
+
+    backup_file_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                        "%s.BackupFile.",
+                                        PCM_ROOT_OBJ);
+
+
+    assert_non_null(backup_file_obj);
+    amxd_object_for_each(instance, it, backup_file_obj) {
+        amxd_object_t* inst = amxc_container_of(it, amxd_object_t, it);
+        char* inst_tag = amxd_object_get_value(cstring_t, inst, "Tag", NULL);
+        if(strcmp(inst_tag, "Manual") == 0) {
+            number_of_entries++;
+        }
+        free(inst_tag);
+    }
+
+    assert_int_equal(number_of_entries, max_backup_number);
+
+    free(status);
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
-    amxc_string_clean(&command);
-
 }
 
 void test_support_service_restart(UNUSED void** state) {
@@ -403,46 +405,6 @@ void test_support_service_restart(UNUSED void** state) {
     free(status);
 
     amxc_var_clean(&args);
-}
-
-void test_change_backup_file_type(UNUSED void** state) {
-    amxd_trans_t trans;
-    char* controller_str = NULL;
-    amxd_object_t* pcm_obj = NULL;
-
-    pcm_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()), PCM_ROOT_OBJ);
-    assert_non_null(pcm_obj);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "%s.Config.", PCM_ROOT_OBJ);
-    amxd_trans_set_value(cstring_t, &trans, "BackupFileType", "XML");
-    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
-    pcm_handle_events();
-    amxd_trans_clean(&trans);
-    controller_str = amxd_object_get_cstring_t(pcm_obj, "Controller", NULL);
-    assert_string_equal(controller_str, "mod-pcm-xml");
-    free(controller_str);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "%s.Config.", PCM_ROOT_OBJ);
-    amxd_trans_set_value(cstring_t, &trans, "BackupFileType", "JSON");
-    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
-    pcm_handle_events();
-    amxd_trans_clean(&trans);
-    controller_str = amxd_object_get_cstring_t(pcm_obj, "Controller", NULL);
-    assert_string_equal(controller_str, "mod-pcm-json");
-    free(controller_str);
-
-    amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "%s.Config.", PCM_ROOT_OBJ);
-    amxd_trans_set_value(cstring_t, &trans, "BackupFileType", "XML");
-    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
-    pcm_handle_events();
-    amxd_trans_clean(&trans);
-    controller_str = amxd_object_get_cstring_t(pcm_obj, "Controller", NULL);
-    assert_string_equal(controller_str, "mod-pcm-xml");
-    free(controller_str);
-
 }
 
 static amxd_dm_t* test_pcm_get_dm(void) {

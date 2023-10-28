@@ -51,10 +51,11 @@
       /**
        * Backup all upgrade persistent configuration from the gateway.
        * @param usersetting select upc or usersetting data to be backed up
+       * @param tag of the backup file.Mandatory for usersetting backup files [Manual, Dynamic] 
        * @return void
        * @version 1.0
        */
-       void Backup(bool usersetting);
+       void Backup(bool usersetting, string tag);
 
       /**
        * Restore the upgrade persistent configuration.
@@ -114,20 +115,28 @@
         }
 
         /**
-        * Maximum number of the usersetting backup files
+        * Maximum number of the usersetting backup files tagged as 'Dynamic'
         *
         * @version 1.0
         */
-        %persistent uint32 MaxBackupFileNumberOfEntries = 6;
+        %persistent uint32 MaxNumberOfDynamicFiles = 6;
+
+        /**
+        * Number of the usersetting backup files with 'Dynamic' tag
+        *
+        * @version 1.0
+        */
+        %read-only uint32 NumberOfDynamicFiles = 0;
 
         /**
         * Adds a new backup file to the BackupFile template object.
         * @param FileName will be expanded with the date prefix.
+        * @param Tag defines the type of the backup file ["Dynamic", "Manual", "Upload"].
         * @return htable
         *
         * @version 1.0
         */
-        htable AddBackupFile(%in %mandatory string FileName);
+        htable AddBackupFile(%in %mandatory string FileName, %in %mandatory string Tag);
 
         /**
          * List of usersetting backup files.
@@ -145,12 +154,13 @@
             }
 
             /**
-             * Number of instances
-             *
+             * Latest Backup status.
              * @version 1.0
-             * type: unsignedInt
              */
-            counted with BackupFileNumberOfEntries;
+            %read-only string Tag {
+                on action validate call check_enum ["Dynamic", "Manual", "Upload"];
+                default "Manual";
+            }
 
             /**
              * Name of the backup file. 
@@ -181,8 +191,14 @@ include "PersistentConfiguration-config.odl";
         filter 'path == "PersistentConfiguration.Config." and
         contains("parameters.BackupFileType")';
     
-    on event "dm:object-changed" call max_backup_file_number_changed
+    on event "dm:object-changed" call max_number_dynamic_files_changed
         filter 'path == "PersistentConfiguration." and
-        contains("parameters.MaxBackupFileNumberOfEntries")';
+        contains("parameters.MaxNumberOfDynamicFiles")';
+
+    on event "dm:instance-added" call backup_file_added
+        filter 'path matches "PersistentConfiguration\.BackupFile\.$"';
+
+    on event "dm:instance-removed" call backup_file_removed
+        filter 'path matches "PersistentConfiguration\.BackupFile\.$"';
 
 }

@@ -355,11 +355,17 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     uint16_t executed_func = 0;
     uint16_t failed_func = 0;
     const char* state = "Error";
+    const char* tag = NULL;
 
     set_state_of("BackupStatus", "OnGoing");
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
     usersetting = GET_BOOL(args, "usersetting");
+    if(usersetting) {
+        tag = GET_CHAR(args, "tag");
+        when_str_empty_status(tag, exit, rc = amxd_status_invalid_arg);
+    }
+
 
     when_null(services, exit);
 
@@ -376,7 +382,7 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     }
 
     if(usersetting) {
-        when_false_status(prepare_usersetting_backup(ret), exit, state = "Error");
+        when_false_status(prepare_usersetting_backup(ret, tag), exit, state = "Error");
     }
     rc = amxd_status_ok;
 
@@ -448,21 +454,17 @@ exit:
     return rc;
 }
 
-amxd_status_t _AddBackupFile(amxd_object_t* object,
+amxd_status_t _AddBackupFile(UNUSED amxd_object_t* object,
                              UNUSED amxd_function_t* func,
                              amxc_var_t* args,
                              amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     const char* filename = GET_CHAR(args, "FileName");
-    int max_backup_entries = 0;
-    int number_of_entries = 0;
+    const char* tag = GET_CHAR(args, "Tag");
 
     when_str_empty_trace(filename, exit, ERROR, "FileName argument is empty");
-    rc = pcm_add_backup_file(filename, ret);
-
-    max_backup_entries = amxd_object_get_value(int32_t, object, "MaxBackupFileNumberOfEntries", NULL);
-    number_of_entries = amxd_object_get_value(int32_t, object, "BackupFileNumberOfEntries", NULL);
-    check_backup_file_limit(max_backup_entries, number_of_entries);
+    when_str_empty_trace(tag, exit, ERROR, "FileName argument is empty");
+    rc = pcm_add_backup_file(filename, tag, ret);
 
 exit:
     return rc;

@@ -65,6 +65,7 @@
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_lqueue.h>
+#include <amxc/amxc_set.h>
 #include <amxp/amxp_signal.h>
 #include <amxd/amxd_dm.h>
 #include <amxp/amxp_slot.h>

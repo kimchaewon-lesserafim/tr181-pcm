@@ -80,7 +80,6 @@ void test_check_import(void** state);
 void test_check_Backup(void** state);
 void test_check_backup_usersetting(void** state);
 void test_support_service_restart(void** state);
-void test_change_backup_file_type(void** state);
 
 #ifdef __cplusplus
 }

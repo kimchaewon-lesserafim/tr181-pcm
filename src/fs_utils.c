@@ -104,10 +104,10 @@ amxc_llist_t* files_from_path(const char* path) {
     when_null_trace(d, fail, ERROR, "Unable to read directory %s", path);
 
     while((dir = readdir(d)) != NULL) {
-        if((strcmp(dir->d_name, ".") == 0) || (strcmp(dir->d_name, "..") == 0) || (strstr(dir->d_name, ".tar") != NULL)) {
-            continue;
+        if((strstr(dir->d_name, ".json") != NULL) || (strstr(dir->d_name, ".xml") != NULL) ||
+           (strstr(dir->d_name, ".encrypt") != NULL)) {
+            amxc_llist_add_string(directories, dir->d_name);
         }
-        amxc_llist_add_string(directories, dir->d_name);
     }
     closedir(d);
 
@@ -158,7 +158,7 @@ int remove_file(const char* path, const char* filename) {
 
     when_false_trace(directory_exist(path), exit, ERROR, "Directory does not exist");
     amxc_string_appendf(&fullpath, "%s/%s", path, filename);
-    when_false_trace(file_exist(amxc_string_get(&fullpath, 0)), exit, ERROR, "File does not exist");
+    when_false_trace(file_exist(amxc_string_get(&fullpath, 0)), exit, ERROR, "File does not exist: %s", amxc_string_get(&fullpath, 0));
 
     rc = remove(amxc_string_get(&fullpath, 0));
 exit:

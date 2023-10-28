@@ -79,7 +79,6 @@
 #define PCMTAR_NAME "user_backup.tar"
 #define ME "pcm"
 
-static amxd_status_t backup_file_del_instance(amxd_object_t* inst);
 static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting);
 static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
 
@@ -251,14 +250,12 @@ exit:
     return rc;
 }
 
-bool prepare_usersetting_backup(amxc_var_t* results) {
+bool prepare_usersetting_backup(amxc_var_t* results, const char* tag) {
     bool ret_val = false;
     amxd_object_t* security = NULL;
     amxd_object_t* root_obj = NULL;
     const char* path = NULL;
     const char* file_name = NULL;
-    int max_backup_entries = 0;
-    int number_of_entries = 0;
 
     root_obj = amxd_dm_findf(pcm_get_dm(), "%s", pcm_root_object());
     security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
@@ -273,22 +270,17 @@ bool prepare_usersetting_backup(amxc_var_t* results) {
         free(base64_key);
     }
 
-    when_failed_trace(pcm_add_backup_file(PCMTAR_NAME, results), exit, ERROR, "Failed to add new BackupFile instance");
+    when_failed_trace(pcm_add_backup_file(PCMTAR_NAME, tag, results), exit, ERROR, "Failed to add new BackupFile instance");
     file_name = GET_CHAR(results, "FileName");
     if(!pcm_tar_create(path, file_name)) {
         SAH_TRACE_ERROR("Failed to create a tarball file");
     }
-
-    max_backup_entries = amxd_object_get_value(int32_t, root_obj, "MaxBackupFileNumberOfEntries", NULL);
-    number_of_entries = amxd_object_get_value(int32_t, root_obj, "BackupFileNumberOfEntries", NULL);
-    check_backup_file_limit(max_backup_entries, number_of_entries);
     ret_val = true;
-
 exit:
     return ret_val;
 }
 
-amxd_status_t pcm_add_backup_file(const char* filename, amxc_var_t* results) {
+amxd_status_t pcm_add_backup_file(const char* filename, const char* tag, amxc_var_t* results) {
     amxc_ts_t now;
     amxd_trans_t trans;
     char* prefix = NULL;
@@ -312,6 +304,7 @@ amxd_status_t pcm_add_backup_file(const char* filename, amxc_var_t* results) {
 
     when_failed(amxd_trans_add_inst(&trans, 0, NULL), exit);
     when_failed(amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now), exit);
+    when_failed(amxd_trans_set_value(cstring_t, &trans, "Tag", tag), exit);
     when_failed(amxd_trans_set_value(cstring_t, &trans, "FileName", amxc_string_get(&date_filename, 0)), exit);
     ret = amxd_trans_apply(&trans, pcm_get_dm());
 
@@ -396,45 +389,6 @@ exit:
     amxc_var_clean(&ret);
     amxc_var_clean(&data);
     return rc;
-}
-
-static amxd_status_t backup_file_del_instance(amxd_object_t* inst) {
-    amxd_trans_t trans;
-    amxd_status_t status = amxd_trans_init(&trans);
-
-    when_null(inst, exit);
-
-    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", pcm_root_object());
-    when_failed(status, exit);
-
-    when_failed(amxd_trans_del_inst(&trans, amxd_object_get_index(inst), NULL), exit);
-    status = amxd_trans_apply(&trans, pcm_get_dm());
-exit:
-    amxd_trans_clean(&trans);
-    return status;
-}
-
-void check_backup_file_limit(int max_backup_entries, int number_of_entries) {
-    char* filename = NULL;
-    amxd_object_t* backup_files = NULL;
-
-    backup_files = amxd_dm_findf(pcm_get_dm(), "%s.BackupFile.", pcm_root_object());
-    when_null(backup_files, exit);
-
-    if(number_of_entries >= max_backup_entries) {
-        amxc_llist_it_t* it = amxd_object_first_instance(backup_files);
-        amxd_object_t* first_backup = amxc_container_of(it, amxd_object_t, it);
-
-        when_null(first_backup, exit);
-        filename = amxd_object_get_value(cstring_t, first_backup, "FileName", NULL);
-
-        remove_file(pcm_get_store_path(true), filename);
-        backup_file_del_instance(first_backup);
-    }
-
-exit:
-    free(filename);
-    return;
 }
 
 #undef ME
