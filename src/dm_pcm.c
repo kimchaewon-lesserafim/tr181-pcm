@@ -90,18 +90,6 @@
 static pcm_app_t pcm;
 static amxc_llist_t scheduled_backups;
 
-static amxb_bus_ctx_t* resolve_context(amxo_parser_t* parser) {
-    amxo_connection_t* context = NULL;
-
-    amxc_llist_iterate(it, parser->connections) {
-        context = amxc_llist_it_get_data(it, amxo_connection_t, it);
-        when_not_null(context, exit);
-    }
-
-exit:
-    return NULL != context ? (amxb_bus_ctx_t*) context->priv : NULL;
-}
-
 static void pcm_backup_scheduled_services(UNUSED amxp_timer_t* timer, UNUSED void* priv) {
     amxc_llist_for_each(iter, &scheduled_backups) {
         amxc_string_t* service = amxc_container_of(iter, amxc_string_t, it);
@@ -121,7 +109,6 @@ static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     bool usersetting = false;
     pcm.dm = dm;
     pcm.parser = parser;
-    pcm.context = resolve_context(parser);
     amxc_string_new(&pcm.root_object, 0);
     amxc_string_setf(pcm.root_object, "%s", PCM_ROOT_OBJ_BASE);
 
@@ -133,13 +120,11 @@ static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser) {
         (void) mkdir_p(pcm_get_store_path(!usersetting));
     }
 
-    when_null(pcm.context, exit);
     amxc_llist_init(&scheduled_backups);
     ret = amxp_timer_new(&pcm.scheduler, pcm_backup_scheduled_services, NULL);
     amxp_timer_set_interval(pcm.scheduler, CHECK_SCHEDULED_SERVICES);
     amxp_timer_start(pcm.scheduler, CHECK_SCHEDULED_SERVICES);
 
-exit:
     return ret;
 }
 
@@ -150,7 +135,6 @@ static void pcm_cleanup(void) {
     amxc_llist_clean(&scheduled_backups, amxc_string_list_it_free);
     pcm.dm = NULL;
     pcm.parser = NULL;
-    pcm.context = NULL;
 }
 
 const char* pcm_root_object(void) {
@@ -174,10 +158,6 @@ const char* PRIVATE pcm_get_store_path(bool usersetting) {
 const char* PRIVATE pcm_get_modules_path(void) {
     amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), "pcm_modules_path");
     return amxc_var_constcast(cstring_t, setting);
-}
-
-amxb_bus_ctx_t* PRIVATE pcm_get_context(void) {
-    return pcm.context;
 }
 
 amxc_llist_it_t* PRIVATE add_scheduler_string(const char* text) {

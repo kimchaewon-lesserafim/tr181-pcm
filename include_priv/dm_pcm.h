@@ -88,7 +88,6 @@ extern "C"
 typedef struct  {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
-    amxb_bus_ctx_t* context;
     amxc_string_t* root_object;
     amxp_timer_t* scheduler;
 } pcm_app_t;
@@ -112,7 +111,6 @@ amxd_dm_t* PRIVATE pcm_get_dm(void);
 amxo_parser_t* PRIVATE pcm_get_parser(void);
 const char* PRIVATE pcm_get_store_path(bool usersetting);
 const char* PRIVATE pcm_get_modules_path(void);
-amxb_bus_ctx_t* PRIVATE pcm_get_context(void);
 amxc_llist_it_t* PRIVATE add_scheduler_string(const char* text);
 const char* PRIVATE pcm_get_ctrl(void);
 void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args, bool usersetting);
