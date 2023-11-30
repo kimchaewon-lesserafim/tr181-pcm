@@ -1,3 +1,9 @@
+pcm-manager (0.16.2) unstable; urgency=medium
+
+  * Modify lib_bart for PCB Components Compatibility with PCM-Manager
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 30 Nov 2023 09:15:02 +0000
+
 pcm-manager (0.16.1) unstable; urgency=medium
 
 
