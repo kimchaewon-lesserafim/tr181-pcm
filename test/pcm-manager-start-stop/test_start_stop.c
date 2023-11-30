@@ -111,9 +111,10 @@ void test_can_register(UNUSED void** state) {
     amxc_var_t* data = NULL;
     amxc_var_t* info = NULL;
     amxc_var_t args;
-    amxc_var_init(&args);
+    amxc_string_t command;
 
-    will_return(__wrap_access, 0);
+    amxc_var_init(&args);
+    amxc_string_init(&command, 0);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "name", name);
@@ -127,6 +128,10 @@ void test_can_register(UNUSED void** state) {
     amxc_var_add_key(cstring_t, info, "name", name);
     amxc_var_add_key(bool, info, "outOfOrder", true);
 
+    //Create a dummy backup file
+    amxc_string_setf(&command, "touch %s%s.json", TEST_ROOT_DIR, name);
+    assert_int_equal(0, system(amxc_string_get(&command, 0)));
+
     expect_function_call(__wrap_amxm_execute_function);
     assert_int_equal(_registerSvc(NULL, NULL, &args, NULL), amxd_status_ok);
     pcm_wait_for_timer_event();
@@ -135,6 +140,7 @@ void test_can_register(UNUSED void** state) {
                                     PCM_ROOT_OBJ, name);
     assert_non_null(service_obj);
     amxc_var_clean(&args);
+    amxc_string_clean(&command);
 }
 
 void test_can_unregister(UNUSED void** state) {
@@ -178,7 +184,6 @@ void test_can_restore(UNUSED void** state) {
                                     PCM_ROOT_OBJ, name);
     assert_non_null(service_obj);
     expect_function_call(__wrap_amxm_execute_function);
-    will_return(__wrap_access, 0);
     assert_int_equal(_Restore(NULL, NULL, NULL, NULL), amxd_status_ok);
     amxc_string_clean(&command);
 }
@@ -190,9 +195,6 @@ void test_can_restore_usersetting(UNUSED void** state) {
     amxd_status_t status = amxd_trans_init(&trans);
     const char* alias = "cpe-test-2";
     const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
-
-    will_return(__wrap_access, 0);
-    will_return(__wrap_access, 0);
 
     amxc_ts_now(&now);
     amxc_var_init(&args);

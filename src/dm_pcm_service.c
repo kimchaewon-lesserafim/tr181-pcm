@@ -88,7 +88,6 @@ amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting) {
     char* name = amxd_object_get_value(cstring_t, service, "Alias", NULL);
     char* export = amxd_object_get_value(cstring_t, service, "ExportCallback", NULL);
     char* service_status = amxd_object_get_value(cstring_t, service, "ServiceStatus", NULL);
-    const char* path = NULL;
     amxc_var_t ret;
     amxc_var_t exp_data;
     amxb_bus_ctx_t* ctx = NULL;
@@ -123,8 +122,12 @@ amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting) {
         goto exit;
     }
 
-    path = (strstr(name, "pcm-manager") != NULL) ? "1." : "1.args";
-    amxc_var_copy(&exp_data, amxc_var_get_path(&ret, path, AMXC_VAR_FLAG_DEFAULT));
+    amxc_var_t* args_data = amxc_var_get_path(&ret, "1.args", AMXC_VAR_FLAG_DEFAULT);
+    if(args_data) {
+        amxc_var_copy(&exp_data, args_data);
+    } else {
+        amxc_var_copy(&exp_data, amxc_var_get_path(&ret, "1.", AMXC_VAR_FLAG_DEFAULT));
+    }
 
     if(AMXB_STATUS_OK != pcm_store_backup(name, &exp_data, usersetting)) {
         SAH_TRACEZ_ERROR(ME, "Store backup file for %s failed", service_name);

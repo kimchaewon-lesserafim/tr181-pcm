@@ -30,7 +30,7 @@ LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP =  amxm_execute_function \
 			 amxo_parser_save_object \
-			 access tar_open tar_append_file tar_extract_all \
+			 tar_open tar_append_file tar_extract_all \
 			 pcm_tar_create pcm_tar_extract
 
 

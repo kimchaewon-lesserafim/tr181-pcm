@@ -73,8 +73,6 @@ int main(void) {
         cmocka_unit_test(test_can_register),
         cmocka_unit_test(test_change_backup_file_type),
         cmocka_unit_test(test_change_max_dynamic_number),
-
-
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 

@@ -169,8 +169,6 @@ void test_cannot_tar_open(void** state) {
     assert_true(directory_exist(PCM_USR_BACKUP));
     assert_int_equal(0, system(CREATE_PCM_USR_FILE));
 
-    will_return(__wrap_access, 0);
-
     // tar_open will return -1 in pcm_tar_create
     assert_false(pcm_tar_create(PCM_USR_BACKUP, TAR_TEST_FILE));
     // Create a dummy pcm.tar file
@@ -185,7 +183,6 @@ void test_cannot_tar_append_file(void** state) {
 }
 void test_cannot_tar_extract_all(void** state) {
     // tar_extract_all will return -1 in pcm_tar_extract
-    will_return(__wrap_access, 0);
     assert_false(pcm_tar_extract(PCM_USR_BACKUP, TAR_TEST_FILE));
 }
 
@@ -211,8 +208,6 @@ void test_can_creat_tarball(UNUSED void** state) {
 }
 void test_can_extract_tarball(UNUSED void** state) {
     amxc_llist_t* directories = NULL;
-
-    will_return(__wrap_access, 0);
 
     assert_true(directory_exist(TEST_ROOT_DIR));
     assert_true(directory_exist(PCM_USR_BACKUP));

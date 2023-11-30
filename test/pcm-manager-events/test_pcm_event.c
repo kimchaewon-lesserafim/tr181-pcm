@@ -71,6 +71,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <malloc.h>
+#include <sys/stat.h>
 
 #include "../common/test_helper.h"
 #include "dm_pcm.h"
@@ -109,9 +110,10 @@ void test_can_register(UNUSED void** state) {
     amxc_var_t* data = NULL;
     amxc_var_t* info = NULL;
     amxc_var_t args;
-    amxc_var_init(&args);
+    amxc_string_t command;
 
-    will_return(__wrap_access, 0);
+    amxc_var_init(&args);
+    amxc_string_init(&command, 0);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "name", name);
@@ -125,6 +127,10 @@ void test_can_register(UNUSED void** state) {
     amxc_var_add_key(cstring_t, info, "name", name);
     amxc_var_add_key(bool, info, "outOfOrder", true);
 
+    //Create a dummy backup file
+    amxc_string_setf(&command, "touch %s%s.json", TEST_ROOT_DIR, name);
+    assert_int_equal(0, system(amxc_string_get(&command, 0)));
+
     expect_function_call(__wrap_amxm_execute_function);
     assert_int_equal(_registerSvc(NULL, NULL, &args, NULL), amxd_status_ok);
     pcm_wait_for_timer_event();
@@ -133,6 +139,7 @@ void test_can_register(UNUSED void** state) {
                                     PCM_ROOT_OBJ, name);
     assert_non_null(service_obj);
     amxc_var_clean(&args);
+    amxc_string_clean(&command);
 }
 
 void test_change_backup_file_type(UNUSED void** state) {
@@ -197,12 +204,6 @@ void test_change_max_dynamic_number(void** state) {
     amxc_var_t ret;
     uint32_t max_backup_files = 0;
     uint32_t number_of_insts = 0;
-
-    will_return(__wrap_access, 0);
-    will_return(__wrap_access, 0);
-    will_return(__wrap_access, 0);
-    will_return(__wrap_access, 0);
-
 
     pcm_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()), PCM_ROOT_OBJ);
     assert_non_null(pcm_obj);

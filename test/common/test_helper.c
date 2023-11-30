@@ -144,12 +144,6 @@ bool __wrap_pcm_tar_extract(const char* path, const char* file_name) {
     }
 }
 
-int __wrap_access(const char* pathname, int how) {
-    printf("This is bar!\n");
-    return (int) mock();
-}
-
-
 int __wrap_tar_open(TAR** t, const char* pathname, tartype_t* type,
                     int oflags, int mode, int options) {
 

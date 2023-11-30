@@ -137,11 +137,12 @@ exit:
 }
 
 bool file_exist(const char* filename) {
+    struct stat file_stat;
     bool exist = false;
+    memset(&file_stat, 0, sizeof(struct stat));
+
     when_str_empty(filename, exit);
-
-    exist = (0 == access(filename, F_OK));
-
+    exist = (stat(filename, &file_stat) != -1);
 
 exit:
     return exist;
