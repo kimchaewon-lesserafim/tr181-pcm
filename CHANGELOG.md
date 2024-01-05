@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.16.3 - 2024-01-05(10:16:06 +0000)
+
+### Fixes
+
+- [tr181-pcm] generate tarball using libarchive
+
 ## Release v0.16.2 - 2023-11-30(09:15:02 +0000)
 
 ### Other
