@@ -1,3 +1,9 @@
+pcm-manager (0.16.4) unstable; urgency=medium
+
+  * [tr181-pcm] compilation error O_CLOEXEC undeclared
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 05 Jan 2024 15:29:35 +0000
+
 pcm-manager (0.16.3) unstable; urgency=medium
 
   * [tr181-pcm] generate tarball using libarchive
