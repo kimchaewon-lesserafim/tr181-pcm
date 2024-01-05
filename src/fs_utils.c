@@ -86,6 +86,10 @@
 #include <archive.h>
 #include <archive_entry.h>
 #define archive_err_str(a) (archive_error_string((a)) ? : "unknown error")
+/* some target compilation fail on O_CLOEXEC symbol */
+#ifndef O_CLOEXEC
+#define O_CLOEXEC 0
+#endif
 #endif
 
 #ifdef ME
