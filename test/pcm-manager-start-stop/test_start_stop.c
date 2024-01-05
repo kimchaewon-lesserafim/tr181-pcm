@@ -189,33 +189,42 @@ void test_can_restore(UNUSED void** state) {
 }
 
 void test_can_restore_usersetting(UNUSED void** state) {
-    amxc_ts_t now;
     amxc_var_t args;
-    amxd_trans_t trans;
-    amxd_status_t status = amxd_trans_init(&trans);
-    const char* alias = "cpe-test-2";
-    const char* file_name = "YYY-MM-DDTHH:MM:SS.XXXXZ_user_backup.tar";
+    amxd_object_t* backup_file_obj = NULL;
+    char* inst_alias = NULL;
+    char* inst_tag = NULL;
 
-    amxc_ts_now(&now);
+    backup_file_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
+                                        "%s.BackupFile.",
+                                        PCM_ROOT_OBJ);
+    assert_non_null(backup_file_obj);
+
+    amxd_object_for_each(instance, it, backup_file_obj) {
+        amxd_object_t* inst = amxc_container_of(it, amxd_object_t, it);
+        inst_alias = amxd_object_get_value(cstring_t, inst, "Alias", NULL);
+        inst_tag = amxd_object_get_value(cstring_t, inst, "Tag", NULL);
+        if(strcmp(inst_tag, "Manual") == 0) {
+            break;
+        }
+        free(inst_alias);
+        free(inst_tag);
+    }
+
+    assert_non_null(inst_alias);
+    assert_non_null(inst_tag);
+
     amxc_var_init(&args);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_new_key_cstring_t(&args, "FileRef", alias);
+    amxc_var_add_new_key_cstring_t(&args, "FileRef", inst_alias);
 
-    status = amxd_trans_select_pathf(&trans, "%s.BackupFile.", PCM_ROOT_OBJ);
-    assert_int_equal(status, amxd_status_ok);
-    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-
-    amxd_trans_add_inst(&trans, 0, alias);
-    amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now);
-    amxd_trans_set_value(cstring_t, &trans, "FileName", file_name);
-    assert_int_equal(amxd_trans_apply(&trans, pcm_get_dm()), amxd_status_ok);
-    pcm_handle_events();
-    amxd_trans_clean(&trans);
+    free(inst_alias);
+    free(inst_tag);
 
     set_func_return_value(success);
     expect_function_call(__wrap_amxm_execute_function);
-    assert_int_equal(_Restore(NULL, NULL, &args, NULL), amxd_status_ok);
+    set_tar_extract_to_fail(false);
     set_func_return_value(called);
+    assert_int_equal(_Restore(NULL, NULL, &args, NULL), amxd_status_ok);
 
     amxc_var_clean(&args);
 
@@ -332,6 +341,8 @@ void test_check_backup_usersetting(UNUSED void** state) {
                                     PCM_ROOT_OBJ, name);
 
     expect_function_call(__wrap_amxm_execute_function);
+    set_tar_append_to_fail(false);
+    set_func_return_value(called);
     assert_int_equal(_Backup(NULL, NULL, &args, &ret), amxd_status_ok);
     pcm_wait_for_timer_event();
 

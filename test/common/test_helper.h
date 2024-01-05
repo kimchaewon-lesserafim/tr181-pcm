@@ -74,7 +74,8 @@
 #include <amxb/amxb_register.h>
 
 #include <setjmp.h>
-#include <libtar.h>
+#include <archive.h>
+#include <archive_entry.h>
 #include <cmocka.h>
 
 #include "dummy_backend.h"
@@ -96,6 +97,8 @@ void pcm_handle_events(void);
 void pcm_time_read_sigalrm(void);
 void pcm_wait_for_timer_event(void);
 void set_func_return_value(func_return_t value);
+void set_tar_append_to_fail(bool value);
+void set_tar_extract_to_fail(bool value);
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
@@ -106,9 +109,7 @@ int __wrap_amxo_parser_save_object(amxo_parser_t* pctx,
                                    amxd_object_t* object,
                                    bool append);
 
-int __wrap_tar_open(TAR** t, const char* pathname, tartype_t* type,
-                    int oflags, int mode, int options);
-int __wrap_tar_append_file(TAR* t, const char* realname, const char* savename);
-int __wrap_tar_extract_all(TAR* t, char* prefix);
-bool __wrap_pcm_tar_create(const char* path, const char* file_name);
-bool __wrap_pcm_tar_extract(const char* path, const char* file_name);
+int __wrap_archive_write_header(struct archive* a, struct archive_entry* e);
+int __wrap_archive_read_data_into_fd(struct archive* a, int fd);
+bool __wrap_pcm_tar_create(const char* path, const char* filename);
+bool __wrap_pcm_tar_extract(const char* path, const char* filename);

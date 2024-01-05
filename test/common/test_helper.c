@@ -67,28 +67,23 @@
 #include <stdio.h>
 #include <setjmp.h>
 #include <cmocka.h>
-#include <libtar.h>
+#include <archive.h>
+#include <archive_entry.h>
 
 
 #include "test_helper.h"
 #include "dm_pcm.h"
 #include "dm_pcm_rpc.h"
 #include "dm_pcm_event.h"
-
-extern int __real_tar_open(TAR** t, const char* pathname, tartype_t* type,
-                           int oflags, int mode, int options);
-extern int __real_tar_append_file(TAR* t, const char* realname, const char* savename);
-extern int __real_tar_extract_all(TAR* t, char* prefix);
+extern int __real_archive_write_header(struct archive*, struct archive_entry*);
+extern int __real_archive_read_data_into_fd(struct archive*, int fd);
 extern bool __real_pcm_tar_create(const char* path, const char* file_name);
 extern bool __real_pcm_tar_extract(const char* path, const char* file_name);
 
 static amxp_signal_t* signal_handler = NULL;
-static bool request_to_fail = true;
-static int tar_open_to_fail = 0;
 static func_return_t return_function_value = called;
-static bool tar_append_to_fail = true;
-static bool tar_extract_to_fail = true;
-
+static bool tar_append_to_fail = false;
+static bool tar_extract_to_fail = false;
 
 static amxd_status_t ImportTest(amxd_object_t* object,
                                 amxd_function_t* func,
@@ -102,6 +97,14 @@ static amxd_status_t ExportTest(amxd_object_t* object,
 
 void set_func_return_value(func_return_t value) {
     return_function_value = value;
+}
+
+void set_tar_append_to_fail(bool value) {
+    tar_append_to_fail = value;
+}
+
+void set_tar_extract_to_fail(bool value) {
+    tar_extract_to_fail = value;
 }
 
 int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
@@ -144,35 +147,23 @@ bool __wrap_pcm_tar_extract(const char* path, const char* file_name) {
     }
 }
 
-int __wrap_tar_open(TAR** t, const char* pathname, tartype_t* type,
-                    int oflags, int mode, int options) {
-
-    if(tar_open_to_fail < 2) {
-        tar_open_to_fail++;
-        return -1;
-    } else {
-        return __real_tar_open(t, pathname, type, oflags, mode, options);
-    }
-
-}
-
-int __wrap_tar_append_file(TAR* t, const char* realname, const char* savename) {
-
+int __wrap_archive_write_header(struct archive* a, struct archive_entry* e) {
     if(tar_append_to_fail) {
+        printf("[tar create] Call mock archive_write_header\n");
         tar_append_to_fail = false;
-        return -1;
+        return ARCHIVE_FATAL;
     } else {
-        return __real_tar_append_file(t, realname, savename);
+        return __real_archive_write_header(a, e);
     }
 }
 
-int __wrap_tar_extract_all(TAR* t, char* prefix) {
-
+int __wrap_archive_read_data_into_fd(struct archive* a, int fd) {
     if(tar_extract_to_fail) {
+        printf("[tar extract] Call mock archive_read_data\n");
         tar_extract_to_fail = false;
-        return -1;
+        return ARCHIVE_FATAL;
     } else {
-        return __real_tar_extract_all(t, prefix);
+        return __real_archive_read_data_into_fd(a, fd);
     }
 }
 

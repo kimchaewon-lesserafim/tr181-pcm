@@ -150,7 +150,7 @@ amxo_parser_t* PRIVATE pcm_get_parser(void) {
 }
 
 const char* PRIVATE pcm_get_store_path(bool usersetting) {
-    const char* path = (usersetting)? "user_backup_path" : "backup_store_path";
+    const char* path = (usersetting) ? "user_backup_path" : "backup_store_path";
     amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), path);
     return amxc_var_constcast(cstring_t, setting);
 }

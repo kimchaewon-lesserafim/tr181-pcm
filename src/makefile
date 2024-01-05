@@ -38,7 +38,7 @@ LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC \
 
 ifeq ($(CONFIG_SAH_AMX_PCM_TARBALL),y)
     CFLAGS += -DCONFIG_SAH_AMX_PCM_TARBALL
-	LDFLAGS += -ltar
+	LDFLAGS += -larchive
 endif
 
 # targets

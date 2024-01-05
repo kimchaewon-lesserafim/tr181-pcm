@@ -1,5 +1,5 @@
 variables:
-  PC_PACKAGE_DEPS: libamxb libamxc libamxp libamxd libamxo libamxm libamxj sah-lib-sahtrace-dev libxml2-dev libtar-dev
+  PC_PACKAGE_DEPS: libamxb libamxc libamxp libamxd libamxo libamxm libamxj sah-lib-sahtrace-dev libxml2-dev libarchive-dev
   PC_DOC_CHECK: "off"
   BUILD_TARGET: pcm-manager
   PC_GPLUSPLUS: "off"

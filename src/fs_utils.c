@@ -83,7 +83,9 @@
 #include <dirent.h>
 
 #if defined(CONFIG_SAH_AMX_PCM_TARBALL) && CONFIG_SAH_AMX_PCM_TARBALL
-#include <libtar.h>
+#include <archive.h>
+#include <archive_entry.h>
+#define archive_err_str(a) (archive_error_string((a)) ? : "unknown error")
 #endif
 
 #ifdef ME
@@ -93,15 +95,17 @@
 #define ME "pcm"
 
 amxc_llist_t* files_from_path(const char* path) {
+    int retval = -1;
     DIR* d = NULL;
     struct dirent* dir = NULL;
     amxc_llist_t* directories = NULL;
-    int num_of_lines = 0;
 
-    amxc_llist_new(&directories);
+    when_str_empty_trace(path, exit, ERROR, "Empty directory path");
+    when_false_trace(directory_exist(path), exit, ERROR, "Directory %s does not exist", path);
+    when_failed_trace(amxc_llist_new(&directories), exit, ERROR, "Cannot create file list");
 
     d = opendir(path);
-    when_null_trace(d, fail, ERROR, "Unable to read directory %s", path);
+    when_null_trace(d, exit, ERROR, "Unable to read directory %s", path);
 
     while((dir = readdir(d)) != NULL) {
         if((strstr(dir->d_name, ".json") != NULL) || (strstr(dir->d_name, ".xml") != NULL) ||
@@ -109,16 +113,17 @@ amxc_llist_t* files_from_path(const char* path) {
             amxc_llist_add_string(directories, dir->d_name);
         }
     }
+
     closedir(d);
 
-    num_of_lines = amxc_llist_size(directories);
-    when_true_trace(num_of_lines == 0, fail, WARNING, "Empty directory %s", path);
+    when_true_trace(amxc_llist_is_empty(directories), exit, ERROR, "Empty directory %s", path);
 
-    return directories;
+    retval = 0;
 
-fail:
-    amxc_llist_delete(&directories, amxc_string_list_it_free);
-    directories = NULL;
+exit:
+    if((retval != 0) && (directories != NULL)) {
+        amxc_llist_delete(&directories, amxc_string_list_it_free);
+    }
     return directories;
 }
 
@@ -151,6 +156,7 @@ exit:
 int remove_file(const char* path, const char* filename) {
     int rc = -1;
     amxc_string_t fullpath;
+    const char* fullpath_str = NULL;
 
     amxc_string_init(&fullpath, 0);
 
@@ -158,10 +164,11 @@ int remove_file(const char* path, const char* filename) {
     when_str_empty_trace(path, exit, ERROR, "path is empty");
 
     when_false_trace(directory_exist(path), exit, ERROR, "Directory does not exist");
-    amxc_string_appendf(&fullpath, "%s/%s", path, filename);
-    when_false_trace(file_exist(amxc_string_get(&fullpath, 0)), exit, ERROR, "File does not exist: %s", amxc_string_get(&fullpath, 0));
+    amxc_string_setf(&fullpath, "%s/%s", path, filename);
+    fullpath_str = amxc_string_get(&fullpath, 0);
+    when_false_trace(file_exist(fullpath_str), exit, ERROR, "File does not exist: %s", fullpath_str);
 
-    rc = remove(amxc_string_get(&fullpath, 0));
+    rc = remove(fullpath_str);
 exit:
     amxc_string_clean(&fullpath);
     return rc;
@@ -203,126 +210,288 @@ exit:
     return rc;
 }
 
+#if defined(CONFIG_SAH_AMX_PCM_TARBALL) && CONFIG_SAH_AMX_PCM_TARBALL
+static void remove_files(const char* path, amxc_llist_t* filelist) {
+    amxc_string_t filepath;
+    amxc_string_init(&filepath, 0);
 
-bool pcm_tar_create(const char* path, const char* file_name) {
+    when_str_empty(path, exit);
+    when_null(filelist, exit);
+
+    amxc_llist_for_each(iter, filelist) {
+        amxc_string_t* file = amxc_container_of(iter, amxc_string_t, it);
+        amxc_string_setf(&filepath, "%s/%s", path, amxc_string_get(file, 0));
+        const char* filepath_str = amxc_string_get(&filepath, 0);
+
+        SAH_TRACEZ_INFO(ME, "remove file %s", filepath_str);
+
+        if(remove(filepath_str) != 0) {
+            SAH_TRACEZ_ERROR(ME, "Failed to delete %s", filepath_str);
+        }
+    }
+
+exit:
+    amxc_string_clean(&filepath);
+    return;
+}
+#endif
+
+bool pcm_tar_create(const char* path, const char* filename) {
+    (void) path;
+    (void) filename;
     bool ret = true;
-    SAH_TRACEZ_INFO(ME, "Create a tarball with the files located in the directory %s/%s", path, file_name);
 
 #if defined(CONFIG_SAH_AMX_PCM_TARBALL) && CONFIG_SAH_AMX_PCM_TARBALL
-
+    int retval = ARCHIVE_FAILED;
     amxc_string_t tarfile;
-    TAR* t = NULL;
-    amxc_llist_t* directories = NULL;
+    amxc_string_t filepath;
+    struct archive* a = NULL;
+    struct archive_entry* entry = NULL;
+    struct stat st;
+    char buff[8192];
+    ssize_t len = 0;
+    ssize_t len_data = 0;
+    int tarfile_fd = -1;
+    int file_fd = -1;
+    amxc_llist_t* filelist = NULL;
 
-    when_str_empty_status(path, exit, ret = false);
-    when_str_empty_status(file_name, exit, ret = false);
-    SAH_TRACE_INFO("Creating tarball of the directory '%s' ", path);
+    ret = false;
 
-    if(!directory_exist(path)) {
-        SAH_TRACE_ERROR("Directory %s does not exist", path);
-        ret = false;
-        goto exit;
-    }
-
-    directories = files_from_path(path);
-    when_null_status(directories, exit, ret = false);
-
+    amxc_string_init(&filepath, 0);
     amxc_string_init(&tarfile, 0);
-    amxc_string_set(&tarfile, path);
-    amxc_string_appendf(&tarfile, "/%s", file_name);
 
-    if(tar_open(&t, amxc_string_get(&tarfile, 0), NULL, O_WRONLY | O_CREAT, 0644, TAR_GNU) == -1) {
-        SAH_TRACEZ_ERROR(ME, "tar_open(): '%s'", strerror(errno));
-        ret = false;
-        goto free;
-    }
+    when_str_empty_trace(path, exit, ERROR, "Empty path");
 
-    amxc_llist_for_each(iter, directories) {
+    SAH_TRACEZ_INFO(ME, "Create tarball of the files in directory '%s' ", path);
+
+    filelist = files_from_path(path);
+    when_null_trace(filelist, exit, ERROR, "Cannot create file list");
+
+    when_str_empty_trace(filename, exit, ERROR, "Empty file name");
+
+    amxc_string_setf(&tarfile, "%s/%s", path, filename);
+
+    a = archive_write_new();
+    when_null_trace(a, exit, ERROR, "Cannot allocate archive object");
+
+    entry = archive_entry_new();
+    when_null_trace(entry, exit, ERROR, "Cannot create archive entry");
+
+    retval = archive_write_set_format_gnutar(a);
+    when_true_trace(retval != ARCHIVE_OK, exit, ERROR,
+                    "Cannot set 'GNU tar' output format");
+
+    tarfile_fd = open(amxc_string_get(&tarfile, 0), O_CREAT | O_WRONLY | O_TRUNC | O_CLOEXEC, 0644);
+    when_true_trace(tarfile_fd < 0, exit, ERROR,
+                    "Cannot create file %s: %s",
+                    amxc_string_get(&tarfile, 0), strerror(errno));
+
+    SAH_TRACEZ_INFO(ME, "Tarball file %s opened for tarbal generation", amxc_string_get(&tarfile, 0));
+
+    retval = archive_write_open_fd(a, tarfile_fd);
+    when_true_trace(retval != ARCHIVE_OK, exit, ERROR,
+                    "Cannot open archive %s: %s [%d]",
+                    amxc_string_get(&tarfile, 0),
+                    archive_err_str(a), archive_errno(a));
+
+    amxc_llist_for_each(iter, filelist) {
         amxc_string_t* file = amxc_container_of(iter, amxc_string_t, it);
-        amxc_string_t fful_path;
-        amxc_string_init(&fful_path, 0);
-        amxc_string_copy(&fful_path, file);
-        amxc_string_prependf(&fful_path, "%s/", path);
+        amxc_string_setf(&filepath, "%s/%s", path, amxc_string_get(file, 0));
+        const char* filename_str = amxc_string_get(file, 0);
+        const char* filepath_str = amxc_string_get(&filepath, 0);
 
-        const char* file_str = amxc_string_get(file, 0);
-        const char* fful_path_str = amxc_string_get(&fful_path, 0);
+        SAH_TRACEZ_INFO(ME, "Add file to tarball %s", filepath_str);
 
-        if(tar_append_file(t, fful_path_str, file_str) != 0) {
-            SAH_TRACEZ_ERROR(ME, "tar_append_file(%s): '%s'", file_str, strerror(errno));
-            amxc_string_clean(&fful_path);
-            ret = false;
-            goto free;
+        when_failed_trace(stat(filepath_str, &st), exit_close, ERROR,
+                          "Cannot get file %s stats: %s",
+                          filepath_str, strerror(errno));
+
+        archive_entry_set_pathname(entry, filename_str);
+        archive_entry_copy_stat(entry, &st);
+
+        retval = archive_write_header(a, entry);
+        when_true_trace(retval != ARCHIVE_OK, exit_close, ERROR,
+                        "Cannot write archive header: %s [%d]",
+                        archive_err_str(a), archive_errno(a));
+
+        archive_entry_clear(entry);
+
+        file_fd = open(filepath_str, O_RDONLY);
+        when_true_trace(file_fd < 0, exit_close, ERROR,
+                        "Cannot open file %s: %s",
+                        filepath_str, strerror(errno));
+
+        len = read(file_fd, buff, sizeof(buff));
+        while(len > 0) {
+            len_data = archive_write_data(a, buff, len);
+            SAH_TRACEZ_INFO(ME, "File %s read/write %u/%u bytes", filepath_str, len, len_data);
+            len = read(file_fd, buff, sizeof(buff));
         }
 
-        if(remove(fful_path_str) != 0) {
-            SAH_TRACEZ_ERROR(ME, "Failed to delete %s", fful_path_str);
-        }
-        amxc_string_clean(&fful_path);
+        close(file_fd);
+        file_fd = -1;
     }
 
-    if(tar_append_eof(t) != 0) {
-        SAH_TRACEZ_ERROR(ME, "tar_append_eof(): %s\n", strerror(errno));
-        ret = false;
-    }
+    ret = true;
 
-free:
-    amxc_string_clean(&tarfile);
-    amxc_llist_delete(&directories, amxc_string_list_it_free);
-
-    if(t && (tar_close(t) != 0)) {
-        SAH_TRACEZ_ERROR(ME, "tar_close(): '%s'", strerror(errno));
+exit_close:
+    retval = archive_write_close(a);
+    if(retval != ARCHIVE_OK) {
+        SAH_TRACEZ_ERROR(ME, "Cannot close archive object: %s [%d]",
+                         archive_err_str(a), archive_errno(a));
         ret = false;
     }
 
 exit:
+    if(entry != NULL) {
+        archive_entry_free(entry);
+    }
+    if(a != NULL) {
+        retval = archive_write_free(a);
+        if(retval != ARCHIVE_OK) {
+            SAH_TRACEZ_ERROR(ME, "Cannot free archive object: [%d]", retval);
+            ret = false;
+        }
+    }
+    if(tarfile_fd != -1) {
+        close(tarfile_fd);
+    }
+    if(filelist != NULL) {
+        /* remove files in any case */
+        remove_files(path, filelist);
+        amxc_llist_delete(&filelist, amxc_string_list_it_free);
+    }
+    if(ret == true) {
+        SAH_TRACEZ_INFO(ME, "Tarball creation success");
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Tarball creation failure");
+        /* remove tarball file on error */
+        if(amxc_string_is_empty(&tarfile) == false) {
+            remove(amxc_string_get(&tarfile, 0));
+        }
+    }
+    amxc_string_clean(&tarfile);
+    amxc_string_clean(&filepath);
 #endif
     return ret;
 }
 
-bool pcm_tar_extract(const char* path, const char* file_name) {
+bool pcm_tar_extract(const char* path, const char* filename) {
+    (void) path;
+    (void) filename;
     bool ret = true;
-    SAH_TRACEZ_INFO(ME, "Extarct tar files located in the directory %s/%s", path, file_name);
 
 #if defined(CONFIG_SAH_AMX_PCM_TARBALL) && CONFIG_SAH_AMX_PCM_TARBALL
-    TAR* t = NULL;
+    int retval = ARCHIVE_FAILED;
     amxc_string_t tarfile;
+    amxc_string_t filepath;
     const char* tarfile_str = NULL;
+    const char* filepath_str = NULL;
+    struct archive* a = NULL;
+    struct archive_entry* entry = NULL;
+    int tarfile_fd = -1;
+    int file_fd = -1;
 
-    when_str_empty_status(path, exit, ret = false);
-    when_str_empty_status(file_name, exit, ret = false);
+    ret = false;
 
     amxc_string_init(&tarfile, 0);
-    amxc_string_set(&tarfile, path);
-    amxc_string_appendf(&tarfile, "/%s", file_name);
+    amxc_string_init(&filepath, 0);
+
+    when_str_empty_trace(path, exit, ERROR, "Empty path");
+    when_str_empty_trace(filename, exit, ERROR, "Empty file name");
+
+    SAH_TRACEZ_INFO(ME, "Extract files from tarball %s/%s", path, filename);
+
+    amxc_string_setf(&tarfile, "%s/%s", path, filename);
     tarfile_str = amxc_string_get(&tarfile, 0);
 
-    if(!file_exist(tarfile_str)) {
-        SAH_TRACEZ_ERROR(ME, "File %s does not exist", tarfile_str);
-        ret = false;
-        goto free;
+    when_false_trace(directory_exist(path), exit, ERROR, "Directory %s does not exist", path);
+    when_false_trace(file_exist(tarfile_str), exit, ERROR, "File %s does not exist", tarfile_str);
+
+    tarfile_fd = open(tarfile_str, O_RDONLY);
+    when_true_trace(tarfile_fd < 0, exit, ERROR,
+                    "Cannot open file %s: %s",
+                    tarfile_str, strerror(errno));
+
+    a = archive_read_new();
+    when_null_trace(a, exit, ERROR, "Cannot allocate archive object");
+
+    entry = archive_entry_new();
+    when_null_trace(entry, exit, ERROR, "Cannot create archive entry");
+
+    retval = archive_read_support_format_gnutar(a);
+    when_true_trace(retval != ARCHIVE_OK, exit, ERROR,
+                    "Cannot add 'GNU tar' format support: %s [%d]",
+                    archive_err_str(a), archive_errno(a));
+
+    retval = archive_read_open_fd(a, tarfile_fd, (1024 * 10));
+    when_true_trace(retval != ARCHIVE_OK, exit, ERROR,
+                    "Cannot open archive %s: %s [%d]",
+                    tarfile_str, archive_err_str(a), archive_errno(a));
+
+    while(true) {
+        retval = archive_read_next_header2(a, entry);
+        if(retval == ARCHIVE_EOF) {
+            SAH_TRACEZ_INFO(ME, "Extracting %s done", tarfile_str);
+            break;
+        }
+        when_true_trace(retval != ARCHIVE_OK, exit_close, ERROR,
+                        "Cannot read next header %s: %s [%d]",
+                        tarfile_str, archive_err_str(a), archive_errno(a));
+
+        SAH_TRACEZ_INFO(ME, "Extracting file %s", archive_entry_pathname(entry));
+
+        amxc_string_setf(&filepath, "%s/%s", path, archive_entry_pathname(entry));
+        filepath_str = amxc_string_get(&filepath, 0);
+
+        file_fd = open(filepath_str, O_CREAT | O_WRONLY | O_TRUNC | O_CLOEXEC, 0644);
+        when_true_trace(file_fd < 0, exit_close, ERROR,
+                        "Cannot create file %s: %s",
+                        filepath_str, strerror(errno));
+
+        retval = archive_read_data_into_fd(a, file_fd);
+        when_true_trace(retval != ARCHIVE_OK, exit_close, ERROR,
+                        "Cannot write data to file %s: %s [%d]",
+                        filepath_str, archive_err_str(a), archive_errno(a));
+
+        close(file_fd);
+        file_fd = -1;
     }
 
-    SAH_TRACEZ_INFO(ME, "Extracting tarfile %s ", tarfile_str);
+    ret = true;
 
-    if(tar_open(&t, tarfile_str, NULL, O_RDONLY, 0644, TAR_GNU) == -1) {
-        SAH_TRACEZ_ERROR(ME, "tar_open(): '%s'", strerror(errno));
-        ret = false;
-        goto free;
+exit_close:
+    retval = archive_read_close(a);
+    if(retval != ARCHIVE_OK) {
+        SAH_TRACEZ_WARNING(ME, "Cannot close archive object: %s [%d]",
+                           archive_err_str(a), archive_errno(a));
     }
 
-    if(tar_extract_all(t, (char*) path) != 0) {
-        SAH_TRACEZ_ERROR(ME, "tar_extract_all(): '%s'", strerror(errno));
-        ret = false;
-        goto free;
-    }
-
-free:
-    amxc_string_clean(&tarfile);
-    if(t && (tar_close(t) != 0)) {
-        SAH_TRACE_ERROR("tar_close(): '%s'", strerror(errno));
-        ret = false;
-    }
 exit:
+    if(entry != NULL) {
+        archive_entry_free(entry);
+    }
+    if(file_fd != -1) {
+        close(file_fd);
+    }
+    if(tarfile_fd != -1) {
+        close(tarfile_fd);
+    }
+    if(a != NULL) {
+        retval = archive_read_free(a);
+        if(retval != ARCHIVE_OK) {
+            SAH_TRACEZ_WARNING(ME, "Cannot free archive object: [%d]", retval);
+        }
+    }
+    if(ret == true) {
+        SAH_TRACEZ_INFO(ME, "Tarball extraction success");
+        /* remove tarball file on success */
+        remove(amxc_string_get(&tarfile, 0));
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Tarball extraction failure");
+    }
+    amxc_string_clean(&tarfile);
+    amxc_string_clean(&filepath);
 #endif
     return ret;
 }

@@ -23,14 +23,14 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
 		   -lamxc -lamxd -lamxo -lamxb -lamxm -lamxp\
-		   -lsahtrace -ltar -lssl -lcrypto\
+		   -lsahtrace -larchive -lssl -lcrypto\
 		   -ldl -lpthread
 
 
 WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP =  amxm_execute_function \
 			 amxo_parser_save_object \
-			 tar_open tar_append_file tar_extract_all \
+			 archive_write_header archive_read_data_into_fd \
 			 pcm_tar_create pcm_tar_extract
 
 

@@ -75,28 +75,29 @@
 
 #include "fs_utils.h"
 #include "test_pcm_fs.h"
+#include "test_helper.h"
 
-#define TEST_ROOT_DIR "tmp/fs_utils"
-#define EXISTING_PATH TEST_ROOT_DIR "/existing"
-#define NON_EXISTING_PATH TEST_ROOT_DIR "/not_existing"
-#define SINGLE_DIR_PATH TEST_ROOT_DIR "/single"
-#define COMPLEX_DIR_PATH TEST_ROOT_DIR "/level_a/level_b/level_c/level_d"
-#define PCM_USR_BACKUP TEST_ROOT_DIR "/pcm.usr/"
-#define TEST_FILES PCM_USR_BACKUP "backup{001..003}.json"
-#define TAR_TEST_FILE "pcm.tar"
-#define TAR_FULL_PATH_TEST_FILE PCM_USR_BACKUP TAR_TEST_FILE
+#define TEST_ROOT_DIR       "tmp/fs_utils"
+#define EXISTING_PATH       TEST_ROOT_DIR "/existing"
+#define NON_EXISTING_PATH   TEST_ROOT_DIR "/not_existing"
+#define SINGLE_DIR_PATH     TEST_ROOT_DIR "/single"
+#define COMPLEX_DIR_PATH    TEST_ROOT_DIR "/level_a/level_b/level_c/level_d"
+#define PCM_USR_DIR         TEST_ROOT_DIR "/pcm.usr"
+#define TEST_FILES          PCM_USR_DIR "/backup{001..003}.json"
+#define TAR_TEST_FILE       "pcm.tar"
+#define TAR_TEST_FILE_PATH  PCM_USR_DIR "/" TAR_TEST_FILE
 
-#define REMOVE_ROOT "rm -rf "TEST_ROOT_DIR
-#define CREATE_INITIAL_TREE "mkdir -p "EXISTING_PATH
-#define REMOVE_PCM_USR "rm -rf "PCM_USR_BACKUP
-#define CREATE_PCM_USR_FILE "mkdir -p "PCM_USR_BACKUP
-#define CREATE_FILES "touch " TEST_FILES
-#define CREATE_TAR_FILE "touch " TAR_FULL_PATH_TEST_FILE
+#define REMOVE_ROOT_DIR     "rm -rf "   TEST_ROOT_DIR
+#define CREATE_INITIAL_TREE "mkdir -p " EXISTING_PATH
+#define REMOVE_PCM_USR_DIR  "rm -rf "   PCM_USR_DIR
+#define CREATE_PCM_USR_DIR  "mkdir -p " PCM_USR_DIR
+#define CREATE_FILES        "touch "    TEST_FILES
+#define CREATE_TAR_FILE     "touch "    TAR_TEST_FILE_PATH
 
 
 int test_setup(UNUSED void** state) {
     //ensure all clean
-    assert_int_equal(0, system(REMOVE_ROOT));
+    assert_int_equal(0, system(REMOVE_ROOT_DIR));
     assert_int_equal(0, system(CREATE_INITIAL_TREE));
     assert_true(directory_exist(TEST_ROOT_DIR));
     return 0;
@@ -104,7 +105,7 @@ int test_setup(UNUSED void** state) {
 
 int test_teardown(UNUSED void** state) {
     assert_true(directory_exist(TEST_ROOT_DIR));
-    assert_int_equal(0, system(REMOVE_ROOT));
+    assert_int_equal(0, system(REMOVE_ROOT_DIR));
     return 0;
 }
 
@@ -132,11 +133,11 @@ void test_get_files_from_path(UNUSED void** state) {
     amxc_llist_t* directories = NULL;
 
     assert_true(directory_exist(TEST_ROOT_DIR));
-    assert_int_equal(0, system(CREATE_PCM_USR_FILE));
-    assert_true(directory_exist(PCM_USR_BACKUP));
+    assert_int_equal(0, system(CREATE_PCM_USR_DIR));
+    assert_true(directory_exist(PCM_USR_DIR));
 
     assert_int_equal(0, system(CREATE_FILES));
-    directories = files_from_path(PCM_USR_BACKUP);
+    directories = files_from_path(PCM_USR_DIR);
     assert_non_null(directories);
 
     assert_int_equal(amxc_llist_size(directories), 3);
@@ -145,7 +146,7 @@ void test_get_files_from_path(UNUSED void** state) {
         const char* file_str = amxc_string_get(file, 0);
         assert_true(strcmp(file_str, "backup_001.json") ||
                     strcmp(file_str, "backup_002.json") ||
-                    strcmp(file_str, "backup_001.json"));
+                    strcmp(file_str, "backup_003.json"));
     }
 
     amxc_llist_delete(&directories, amxc_string_list_it_free);
@@ -156,61 +157,75 @@ void test_get_files_is_empty(UNUSED void** state) {
     amxc_llist_t* directories = NULL;
 
     assert_true(directory_exist(TEST_ROOT_DIR));
-    assert_int_equal(0, system(CREATE_PCM_USR_FILE));
-    assert_true(directory_exist(PCM_USR_BACKUP));
+    assert_int_equal(0, system(CREATE_PCM_USR_DIR));
+    assert_true(directory_exist(PCM_USR_DIR));
 
-    directories = files_from_path(PCM_USR_BACKUP);
+    directories = files_from_path(PCM_USR_DIR);
     assert_null(directories);
 
     directories = NULL;
 }
 
-void test_cannot_tar_open(void** state) {
-    assert_true(directory_exist(PCM_USR_BACKUP));
-    assert_int_equal(0, system(CREATE_PCM_USR_FILE));
-
-    // tar_open will return -1 in pcm_tar_create
-    assert_false(pcm_tar_create(PCM_USR_BACKUP, TAR_TEST_FILE));
-    // Create a dummy pcm.tar file
-    assert_int_equal(0, system(CREATE_TAR_FILE));
-    // tar_open will return -1 in pcm_tar_extract
-    assert_false(pcm_tar_extract(PCM_USR_BACKUP, TAR_TEST_FILE));
-}
-
 void test_cannot_tar_append_file(void** state) {
-    // tar_append will return -1 in pcm_tar_create
-    assert_false(pcm_tar_create(PCM_USR_BACKUP, TAR_TEST_FILE));
-}
-void test_cannot_tar_extract_all(void** state) {
-    // tar_extract_all will return -1 in pcm_tar_extract
-    assert_false(pcm_tar_extract(PCM_USR_BACKUP, TAR_TEST_FILE));
+    assert_false(file_exist(TAR_TEST_FILE_PATH));
+    set_tar_append_to_fail(true);
+    // archive_write_header will return -1 in pcm_tar_create
+    assert_false(pcm_tar_create(PCM_USR_DIR, TAR_TEST_FILE));
+    assert_false(file_exist(TAR_TEST_FILE_PATH));
 }
 
-void test_can_creat_tarball(UNUSED void** state) {
+void test_can_create_tarball(UNUSED void** state) {
     amxc_llist_t* directories = NULL;
 
-    assert_true(directory_exist(PCM_USR_BACKUP));
-    assert_int_equal(0, system(REMOVE_PCM_USR));
+    assert_true(directory_exist(PCM_USR_DIR));
+    assert_int_equal(0, system(REMOVE_PCM_USR_DIR));
 
     assert_true(directory_exist(TEST_ROOT_DIR));
-    assert_false(pcm_tar_create(PCM_USR_BACKUP, TAR_TEST_FILE));
+    assert_false(pcm_tar_create(PCM_USR_DIR, TAR_TEST_FILE));
 
-    assert_int_equal(0, system(CREATE_PCM_USR_FILE));
-    assert_true(directory_exist(PCM_USR_BACKUP));
+    assert_int_equal(0, system(CREATE_PCM_USR_DIR));
+    assert_true(directory_exist(PCM_USR_DIR));
+
+    assert_false(file_exist(TAR_TEST_FILE_PATH));
 
     assert_int_equal(0, system(CREATE_FILES));
-    directories = files_from_path(PCM_USR_BACKUP);
+    directories = files_from_path(PCM_USR_DIR);
     assert_non_null(directories);
 
-    assert_true(pcm_tar_create(PCM_USR_BACKUP, TAR_TEST_FILE));
+    set_tar_append_to_fail(false);
+    set_func_return_value(called);
+    assert_true(pcm_tar_create(PCM_USR_DIR, TAR_TEST_FILE));
+
     amxc_llist_delete(&directories, amxc_string_list_it_free);
     directories = NULL;
+
+    assert_true(file_exist(TAR_TEST_FILE_PATH));
+    assert_false(file_exist(PCM_USR_DIR "/backup001.json"));
+    assert_false(file_exist(PCM_USR_DIR "/backup002.json"));
+    assert_false(file_exist(PCM_USR_DIR "/backup003.json"));
 }
+
+void test_cannot_tar_extract_file(void** state) {
+    assert_true(file_exist(TAR_TEST_FILE_PATH));
+    set_tar_extract_to_fail(true);
+    set_func_return_value(called);
+    // archive_read_data_into_fd will return -1 in pcm_tar_extract
+    assert_false(pcm_tar_extract(PCM_USR_DIR, TAR_TEST_FILE));
+}
+
 void test_can_extract_tarball(UNUSED void** state) {
     amxc_llist_t* directories = NULL;
 
     assert_true(directory_exist(TEST_ROOT_DIR));
-    assert_true(directory_exist(PCM_USR_BACKUP));
+    assert_true(directory_exist(PCM_USR_DIR));
+    assert_true(file_exist(TAR_TEST_FILE_PATH));
 
-    assert_true(pcm_tar_extract(PCM_USR_BACKUP, TAR_TEST_FILE));
+    set_tar_extract_to_fail(false);
+    set_func_return_value(called);
+    assert_true(pcm_tar_extract(PCM_USR_DIR, TAR_TEST_FILE));
+
+    assert_false(file_exist(TAR_TEST_FILE_PATH));
+    assert_true(file_exist(PCM_USR_DIR "/backup001.json"));
+    assert_true(file_exist(PCM_USR_DIR "/backup002.json"));
+    assert_true(file_exist(PCM_USR_DIR "/backup003.json"));
 }
