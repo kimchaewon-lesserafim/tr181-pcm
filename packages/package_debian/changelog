@@ -1,3 +1,9 @@
+pcm-manager (0.16.5) unstable; urgency=medium
+
+  * [PCM] BackupFile instances are not updated
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 15 Jan 2024 08:07:36 +0000
+
 pcm-manager (0.16.4) unstable; urgency=medium
 
   * [tr181-pcm] compilation error O_CLOEXEC undeclared

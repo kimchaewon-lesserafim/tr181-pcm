@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.16.5 - 2024-01-15(08:07:36 +0000)
+
+### Fixes
+
+- [PCM] BackupFile instances are not updated
+
 ## Release v0.16.4 - 2024-01-05(15:29:34 +0000)
 
 ### Fixes
