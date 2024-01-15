@@ -75,7 +75,6 @@
 
 #include <amxo/amxo.h>
 #include <amxo/amxo_save.h>
-#include <malloc.h>
 #include <amxm/amxm.h>
 #include <string.h>
 #include <time.h>

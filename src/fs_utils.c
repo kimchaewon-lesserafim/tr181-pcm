@@ -170,7 +170,7 @@ int remove_file(const char* path, const char* filename) {
     when_false_trace(directory_exist(path), exit, ERROR, "Directory does not exist");
     amxc_string_setf(&fullpath, "%s/%s", path, filename);
     fullpath_str = amxc_string_get(&fullpath, 0);
-    when_false_trace(file_exist(fullpath_str), exit, ERROR, "File does not exist: %s", fullpath_str);
+    when_false_trace(file_exist(fullpath_str), exit, WARNING, "File does not exist: %s", fullpath_str);
 
     rc = remove(fullpath_str);
 exit:

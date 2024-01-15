@@ -360,14 +360,13 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     set_state_of("BackupStatus", "OnGoing");
 
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    when_null_trace(services, exit, ERROR, "Could not find object %s.Service.", pcm_root_object());
+
     usersetting = GET_BOOL(args, "usersetting");
     if(usersetting) {
         tag = GET_CHAR(args, "tag");
         when_str_empty_status(tag, exit, rc = amxd_status_invalid_arg);
     }
-
-
-    when_null(services, exit);
 
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
@@ -458,17 +457,24 @@ amxd_status_t _AddBackupFile(UNUSED amxd_object_t* object,
                              UNUSED amxd_function_t* func,
                              amxc_var_t* args,
                              amxc_var_t* ret) {
-    amxd_status_t rc = amxd_status_unknown_error;
+    amxd_status_t rc = amxd_status_invalid_arg;
     const char* filename = GET_CHAR(args, "FileName");
     const char* tag = GET_CHAR(args, "Tag");
+    amxc_ts_t now;
+    amxc_string_t* date_filename = NULL;
 
-    when_str_empty_trace(filename, exit, ERROR, "FileName argument is empty");
-    when_str_empty_trace(tag, exit, ERROR, "FileName argument is empty");
-    rc = pcm_add_backup_file(filename, tag, ret);
+    when_str_empty_trace(filename, exit, ERROR, "FileName is not provided");
+    when_str_empty_trace(tag, exit, ERROR, "Tag is not provided");
 
+    amxc_ts_now(&now);
+    date_filename = date_prefix_to_file(filename, &now);
+    rc = amxd_status_unknown_error;
+    when_null_trace(date_filename, exit, ERROR, "Could not add date prefix to the %s", filename);
+
+    rc = pcm_add_backup_file(amxc_string_get(date_filename, 0), tag, &now, ret);
 exit:
+    amxc_string_delete(&date_filename);
     return rc;
-
 }
 
 #undef ME

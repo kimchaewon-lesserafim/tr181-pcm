@@ -66,7 +66,6 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
-#include <malloc.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -81,6 +80,26 @@
 
 static amxd_status_t pcm_store_backup(const char* service, const amxc_var_t* const to_store, bool usersetting);
 static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
+
+amxc_string_t* date_prefix_to_file(const char* filename, amxc_ts_t* date) {
+    char* date_prefix = NULL;
+    amxc_string_t* date_filename = NULL;
+
+    amxc_string_new(&date_filename, 0);
+
+    when_str_empty_trace(filename, exit, ERROR, "Filename is not provided");
+    when_null_trace(date, exit, ERROR, "Date is not provided");
+
+    date_prefix = (char*) calloc(37, sizeof(char));
+    when_null_trace(date_prefix, exit, ERROR, "Could not allocate menory");
+
+    amxc_ts_format(date, date_prefix, 36);
+    amxc_string_setf(date_filename, "%s_%s", date_prefix, filename);
+
+exit:
+    free(date_prefix);
+    return date_filename;
+}
 
 amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting) {
     amxd_status_t rc = amxd_status_unknown_error;
@@ -257,13 +276,16 @@ bool prepare_usersetting_backup(amxc_var_t* results, const char* tag) {
     bool ret_val = false;
     amxd_object_t* security = NULL;
     amxd_object_t* root_obj = NULL;
+    amxc_ts_t now;
+    amxc_string_t* filename = NULL;
     const char* path = NULL;
-    const char* file_name = NULL;
+
+    amxc_ts_now(&now);
 
     root_obj = amxd_dm_findf(pcm_get_dm(), "%s", pcm_root_object());
+    when_null_trace(root_obj, exit, ERROR, "Could not find object %s", pcm_root_object());
     security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
-    when_null(security, exit);
-    when_null(root_obj, exit);
+    when_null_trace(security, exit, ERROR, "Could not find object %s.Config.Security.", pcm_root_object());
 
     path = pcm_get_store_path(true);
     if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
@@ -273,55 +295,71 @@ bool prepare_usersetting_backup(amxc_var_t* results, const char* tag) {
         free(base64_key);
     }
 
-    when_failed_trace(pcm_add_backup_file(PCMTAR_NAME, tag, results), exit, ERROR, "Failed to add new BackupFile instance");
-    file_name = GET_CHAR(results, "FileName");
-    if(!pcm_tar_create(path, file_name)) {
-        SAH_TRACE_ERROR("Failed to create a tarball file");
-    }
-    ret_val = true;
+    filename = date_prefix_to_file(PCMTAR_NAME, &now);
+    when_null_trace(filename, exit, ERROR, "Could not add date prefix to the %s", PCMTAR_NAME);
+    ret_val = pcm_tar_create(path, amxc_string_get(filename, 0));
+    when_false_trace(ret_val, exit, ERROR, "Could not create tarball file");
+    when_failed_trace(pcm_add_backup_file(amxc_string_get(filename, 0), tag, &now, results), exit, ERROR, "Failed to add new BackupFile instance");
+    SAH_TRACEZ_INFO(ME, "Prepare of the user setting backup file is done successfully");
+
 exit:
+    amxc_string_delete(&filename);
     return ret_val;
 }
 
-amxd_status_t pcm_add_backup_file(const char* filename, const char* tag, amxc_var_t* results) {
-    amxc_ts_t now;
+amxd_status_t pcm_add_backup_file(const char* filename, const char* tag, amxc_ts_t* date, amxc_var_t* results) {
     amxd_trans_t trans;
-    char* prefix = NULL;
-    amxc_string_t date_filename;
     amxd_status_t ret = amxd_status_unknown_error;
     char* alias = NULL;
 
-    amxc_ts_now(&now);
-    amxc_string_init(&date_filename, 0);
     amxd_trans_init(&trans);
 
-    when_str_empty_trace(filename, exit, ERROR, "filename argument is empty");
-    when_null_trace(results, exit, ERROR, "results argument is null");
-
-    prefix = (char*) malloc(36 * sizeof(char));
-    amxc_ts_format(&now, prefix, 36);
-    amxc_string_setf(&date_filename, "%s_%s", prefix, filename);
+    when_str_empty_trace(filename, exit, ERROR, "Filename is not provided");
+    when_str_empty_trace(tag, exit, ERROR, "Tag is not provided");
+    when_null_trace(date, exit, ERROR, "Date is not provided");
 
     ret = amxd_trans_select_pathf(&trans, "%s.BackupFile.", pcm_root_object());
-    when_failed(ret, exit);
+    when_failed_trace(ret, exit, ERROR, "Transaction could not select the %s.BackupFile.", pcm_root_object());
 
-    when_failed(amxd_trans_add_inst(&trans, 0, NULL), exit);
-    when_failed(amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", &now), exit);
-    when_failed(amxd_trans_set_value(cstring_t, &trans, "Tag", tag), exit);
-    when_failed(amxd_trans_set_value(cstring_t, &trans, "FileName", amxc_string_get(&date_filename, 0)), exit);
+    amxd_trans_add_inst(&trans, 0, NULL);
+    amxd_trans_set_value(amxc_ts_t, &trans, "CreationDate", date);
+    amxd_trans_set_value(cstring_t, &trans, "Tag", tag);
+    amxd_trans_set_value(cstring_t, &trans, "FileName", filename);
+
     ret = amxd_trans_apply(&trans, pcm_get_dm());
+    when_failed_trace(ret, exit, ERROR, "Transaction failed with %d", ret);
 
     alias = amxd_object_get_value(cstring_t, trans.current, "Alias", NULL);
     amxc_var_set_type(results, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, results, "Alias", alias);
-    amxc_var_add_key(amxc_ts_t, results, "CreationDate", &now);
-    amxc_var_add_key(cstring_t, results, "FileName", amxc_string_get(&date_filename, 0));
+    amxc_var_add_key(amxc_ts_t, results, "CreationDate", date);
+    amxc_var_add_key(cstring_t, results, "FileName", filename);
+    SAH_TRACEZ_INFO(ME, "BackupFile instance [%s] was added successfully", alias);
 
 exit:
-    free(prefix);
     free(alias);
     amxd_trans_clean(&trans);
-    amxc_string_clean(&date_filename);
+    return ret;
+}
+
+amxd_status_t pcm_del_backup_file(const char* alias) {
+    amxd_trans_t trans;
+    amxd_status_t ret = amxd_status_unknown_error;
+
+    amxd_trans_init(&trans);
+
+    when_str_empty_trace(alias, exit, ERROR, "Instance alias in not provided");
+
+    ret = amxd_trans_select_pathf(&trans, "%s.BackupFile.", pcm_root_object());
+    when_failed_trace(ret, exit, ERROR, "Transaction could not select the %s.BackupFile.", pcm_root_object());
+
+    amxd_trans_del_inst(&trans, 0, alias);
+    ret = amxd_trans_apply(&trans, pcm_get_dm());
+    when_failed_trace(ret, exit, ERROR, "Transaction failed with %d", ret);
+    SAH_TRACEZ_INFO(ME, "BackupFile instance [%s] was deleted successfully", alias);
+
+exit:
+    amxd_trans_clean(&trans);
     return ret;
 }
 
@@ -331,18 +369,23 @@ bool prepare_usersetting_restore(const char* alias) {
     amxd_object_t* backup_file = NULL;
     char* file_name = NULL;
     const char* path = NULL;
+    const char* root_obj_str = pcm_root_object();
 
-    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", pcm_root_object());
-    backup_file = amxd_dm_findf(pcm_get_dm(), "%s.BackupFile.%s.", pcm_root_object(), alias);
-    when_null_trace(security, exit, ERROR, "Secutity object not found");
-    when_null_trace(backup_file, exit, ERROR, "BackupFile.%s template object not found", alias);
+    when_str_empty_trace(alias, exit, ERROR, "Alias is not provided");
+
+    security = amxd_dm_findf(pcm_get_dm(), "%s.Config.Security.", root_obj_str);
+    when_null_trace(security, exit, ERROR, "Could not find object %s.Config.Security.", root_obj_str);
+    backup_file = amxd_dm_findf(pcm_get_dm(), "%s.BackupFile.%s.", root_obj_str, alias);
+    when_null_trace(backup_file, exit, ERROR, "Could not find object %s.BackupFile.%s ", root_obj_str, alias);
+
+    file_name = amxd_object_get_value(cstring_t, backup_file, "FileName", NULL);
+    when_str_empty_trace(file_name, exit, ERROR, "Empty FileName of %s.BackupFile.%s ", root_obj_str, alias);
+
 
     path = pcm_get_store_path(true);
-    file_name = amxd_object_get_value(cstring_t, backup_file, "FileName", NULL);
-    if(!pcm_tar_extract(path, file_name)) {
-        SAH_TRACEZ_ERROR(ME, "Failed to extract the tarball file");
-        goto exit;
-    }
+    ret_val = pcm_tar_extract(path, file_name);
+    when_false_trace(ret_val, exit, ERROR, "Could not extract the tarball file %s", file_name);
+    pcm_del_backup_file(alias);
 
     if(amxd_object_get_value(bool, security, "EncryptUserFile", NULL)) {
         char* base64_key = NULL;
@@ -350,8 +393,6 @@ bool prepare_usersetting_restore(const char* alias) {
         pcm_decrypt_dir(path, base64_key);
         free(base64_key);
     }
-
-    ret_val = true;
 
 exit:
     free(file_name);

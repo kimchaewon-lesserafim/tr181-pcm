@@ -74,8 +74,10 @@ amxd_status_t pcm_backup_service(amxd_object_t* service, bool usersetting);
 amxd_status_t pcm_mark_service_action(const char* name, const char* action, const char* state);
 amxd_status_t pcm_restore_service(amxd_object_t* service, bool usersetting);
 amxd_status_t pcm_load_backup(const char* filename, amxc_var_t* const backup, bool usersetting);
-amxd_status_t pcm_add_backup_file(const char* filename, const char* tag, amxc_var_t* results);
+amxd_status_t pcm_add_backup_file(const char* filename, const char* tag, amxc_ts_t* date, amxc_var_t* results);
+amxd_status_t pcm_del_backup_file(const char* alias);
 bool prepare_usersetting_backup(amxc_var_t* results, const char* tag);
+amxc_string_t* date_prefix_to_file(const char* filename, amxc_ts_t* date);
 bool prepare_usersetting_restore(const char* alias);
 
 #ifdef __cplusplus
