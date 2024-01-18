@@ -17,7 +17,7 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 		  $(shell pkg-config --cflags cmocka) -pthread \
 		  -Wno-unused-variable -Wno-unused-parameter \
 		  -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL_DEFAULT=500 \
-		  -DCONFIG_SAH_AMX_PCM_TARBALL
+		  -DCONFIG_SAH_AMX_PCM_TARBALL -D_FILE_OFFSET_BITS=64
 
 
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
