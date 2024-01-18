@@ -1,3 +1,9 @@
+pcm-manager (0.16.6) unstable; urgency=medium
+
+  * [tr181-pcm] Enable large file support when using libarchive on Linux
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 18 Jan 2024 07:59:57 +0000
+
 pcm-manager (0.16.5) unstable; urgency=medium
 
   * [PCM] BackupFile instances are not updated

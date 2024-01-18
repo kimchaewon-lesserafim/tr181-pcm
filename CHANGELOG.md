@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.16.6 - 2024-01-18(07:59:57 +0000)
+
+### Other
+
+- [tr181-pcm] Enable large file support when using libarchive on Linux
+
 ## Release v0.16.5 - 2024-01-15(08:07:36 +0000)
 
 ### Fixes
