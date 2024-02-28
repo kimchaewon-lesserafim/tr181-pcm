@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.17.0 - 2024-02-28(10:26:11 +0000)
+
+### New
+
+- [tr181-pcm] Rework the Backup/Restore API
+
 ## Release v0.16.6 - 2024-01-18(07:59:57 +0000)
 
 ### Other

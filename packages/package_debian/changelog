@@ -1,3 +1,9 @@
+pcm-manager (0.17.0) unstable; urgency=medium
+
+  * [tr181-pcm] Rework the Backup/Restore API
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 28 Feb 2024 10:26:12 +0000
+
 pcm-manager (0.16.6) unstable; urgency=medium
 
   * [tr181-pcm] Enable large file support when using libarchive on Linux
