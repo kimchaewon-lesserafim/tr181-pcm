@@ -2,8 +2,9 @@
     // main files
     dm_name = "PersistentConfiguration";
     definition_file = "${dm_name}-definition.odl";
-    backup_store_path = "/cfg/pcm";
-    user_backup_path = "/tmp/pcm.usr";
+    upc_backup_path = "/cfg/pcm";
+    export_backup_path = "/tmp/pcm.usr";
+    reset_backup_path = "/perm/pcm";
     pcm_modules_path = "/usr/lib/amx/pcm-manager/modules";
 
     storage-type = "odl";

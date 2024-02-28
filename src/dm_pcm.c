@@ -97,7 +97,7 @@ static void pcm_backup_scheduled_services(UNUSED amxp_timer_t* timer, UNUSED voi
         if(NULL != service) {
             SAH_TRACEZ_INFO(ME, "Backup service %s", amxc_string_get(service, 0));
             amxd_object_t* service_object = pcm_get_service(amxc_string_get(service, 0));
-            (void) pcm_backup_service(service_object, false);
+            (void) pcm_backup_service(service_object, "upc", "upc, usersetting");
         }
         amxc_string_list_it_free(iter);
     }
@@ -105,18 +105,21 @@ static void pcm_backup_scheduled_services(UNUSED amxp_timer_t* timer, UNUSED voi
 
 static int pcm_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int ret = -1;
-    bool usersetting = false;
     pcm.dm = dm;
     pcm.parser = parser;
     amxc_string_new(&pcm.root_object, 0);
     amxc_string_setf(pcm.root_object, "%s", PCM_ROOT_OBJ_BASE);
 
-    if(!directory_exist(pcm_get_store_path(usersetting))) {
-        (void) mkdir_p(pcm_get_store_path(usersetting));
+    if(!directory_exist(pcm_get_store_path("upc"))) {
+        (void) mkdir_p(pcm_get_store_path("upc"));
     }
 
-    if(!directory_exist(pcm_get_store_path(!usersetting))) {
-        (void) mkdir_p(pcm_get_store_path(!usersetting));
+    if(!directory_exist(pcm_get_store_path("export"))) {
+        (void) mkdir_p(pcm_get_store_path("export"));
+    }
+
+    if(!directory_exist(pcm_get_store_path("reset"))) {
+        (void) mkdir_p(pcm_get_store_path("reset"));
     }
 
     amxc_llist_init(&scheduled_backups);
@@ -148,10 +151,26 @@ amxo_parser_t* PRIVATE pcm_get_parser(void) {
     return pcm.parser;
 }
 
-const char* PRIVATE pcm_get_store_path(bool usersetting) {
-    const char* path = (usersetting) ? "user_backup_path" : "backup_store_path";
-    amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), path);
-    return amxc_var_constcast(cstring_t, setting);
+const char* PRIVATE pcm_get_store_path(const char* type) {
+    const char* retval = NULL;
+    amxc_var_t* path_var = NULL;
+
+    when_str_empty_trace(type, exit, ERROR, "backup type is not provided");
+
+    if(strcmp(type, "upc") == 0) {
+        path_var = amxo_parser_get_config(pcm_get_parser(), "upc_backup_path");
+    } else if(strcmp(type, "export") == 0) {
+        path_var = amxo_parser_get_config(pcm_get_parser(), "export_backup_path");
+    } else if(strcmp(type, "reset") == 0) {
+        path_var = amxo_parser_get_config(pcm_get_parser(), "reset_backup_path");
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Backup type: %s is not supported", type);
+        goto exit;
+    }
+
+    retval = amxc_var_constcast(cstring_t, path_var);
+exit:
+    return retval;
 }
 
 const char* PRIVATE pcm_get_modules_path(void) {
@@ -170,28 +189,38 @@ const char* PRIVATE pcm_get_ctrl(void) {
     return GET_CHAR(pmc_ctrl, NULL);
 }
 
-void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args, bool usersetting) {
-    amxc_string_t path;
-    amxc_var_t* tmp = NULL;
+amxc_string_t* pcm_get_backup_file(const char* name) {
+    amxc_string_t* retval = NULL;
 
-    amxc_string_init(&path, 0);
-    when_str_empty(service, exit);
-    when_null(args, exit);
+    amxc_string_new(&retval, 0);
 
     switch(pcm_get_file_type()) {
     case pcm_filetype_json:
-        amxc_string_setf(&path, "%s/%s.json", pcm_get_store_path(usersetting), service);
+        amxc_string_setf(retval, "%s.json", name);
         break;
     case pcm_filetype_xml:
-        amxc_string_setf(&path, "%s/%s.xml", pcm_get_store_path(usersetting), service);
+        amxc_string_setf(retval, "%s.xml", name);
         break;
     default:
         SAH_TRACEZ_ERROR(ME, "Invalid file type");
-        goto exit;
     }
 
-    tmp = amxc_var_add_new_key(args, "name");
-    amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&path));
+    return retval;
+}
+
+
+void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* store_args, const char* backup_type) {
+    amxc_string_t path;
+    amxc_string_t* file_name = NULL;
+
+    amxc_string_init(&path, 0);
+    when_str_empty_trace(service, exit, ERROR, "Service name is empty");
+    when_null(store_args, exit);
+
+    file_name = pcm_get_backup_file(service);
+    amxc_string_setf(&path, "%s/%s", pcm_get_store_path(backup_type), amxc_string_get(file_name, 0));
+    amxc_var_add_key(cstring_t, store_args, "name", amxc_string_get(&path, 0));
+    amxc_string_delete(&file_name);
 
 exit:
     amxc_string_clean(&path);

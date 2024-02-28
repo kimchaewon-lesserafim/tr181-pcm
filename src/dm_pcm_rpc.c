@@ -248,28 +248,41 @@ amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
         status = pcm_update_instance(name, "Online", info);
         SAH_TRACEZ_INFO(ME, "%s is back Online", name);
     } else {
-        when_failed_trace(pcm_add_instance(name, info), exit, ERROR, "Failed to add a new instance.");
-        SAH_TRACEZ_INFO(ME, "Register service %s", name);
+        when_failed_trace(pcm_add_instance(name, info), exit, ERROR, "Failed to add a new instance");
+        SAH_TRACEZ_INFO(ME, "Register a new service [%s]", name);
         status = amxd_status_ok;
     }
 
     if(pcm_should_restore(name)) {
-        amxd_status_t restore_status = pcm_load_backup(name, ret, false);
+        amxd_status_t restore_status = amxd_status_file_not_found;
+        const char* alter_backup = GET_CHAR(info, "backup_file");
+        amxc_string_t* file_name = NULL;
 
-        if(restore_status == amxd_status_file_not_found) {
-            const char* backup_file = NULL;
-            SAH_TRACEZ_INFO(ME, "Try to restore with alternate backup file");
-            backup_file = GET_CHAR(info, "backup_file");
-            if(amxd_status_ok == pcm_load_backup(backup_file, ret, false)) {
-                amxc_string_t file_to_remove;
-                const char* extension = (pcm_get_file_type() == pcm_filetype_json) ? ".json" : ".xml";
+        restore_status = pcm_load_backup(name, ret, "upc");
+        if(restore_status == amxd_status_ok) {
+            SAH_TRACEZ_INFO(ME, "Restore on Register [%s] with UPC backup file", name);
+            file_name = pcm_get_backup_file(name);
+            remove_file(pcm_get_store_path("upc"), amxc_string_get(file_name, 0));
+            amxc_string_delete(&file_name);
+            goto exit;
+        }
 
-                amxc_string_init(&file_to_remove, 0);
-                amxc_string_setf(&file_to_remove, "%s%s", backup_file, extension);
+        restore_status = pcm_load_backup(name, ret, "reset");
+        if(restore_status == amxd_status_ok) {
+            SAH_TRACEZ_INFO(ME, "Restore on Register [%s] with RESET backup file", name);
+            file_name = pcm_get_backup_file(name);
+            remove_file(pcm_get_store_path("reset"), amxc_string_get(file_name, 0));
+            amxc_string_delete(&file_name);
+            goto exit;
+        }
 
-                remove_file(pcm_get_store_path(false), amxc_string_get(&file_to_remove, 0));
-                amxc_string_clean(&file_to_remove);
-            }
+        restore_status = pcm_load_backup(alter_backup, ret, "upc");
+        if(restore_status == amxd_status_ok) {
+            SAH_TRACEZ_INFO(ME, "Restore on Register [%s] with Alternative backup file", name);
+            file_name = pcm_get_backup_file(alter_backup);
+            remove_file(pcm_get_store_path("upc"), amxc_string_get(file_name, 0));
+            amxc_string_delete(&file_name);
+            goto exit;
         }
     }
 
@@ -351,41 +364,56 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
                       amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
-    bool usersetting = false;
     uint16_t executed_func = 0;
     uint16_t failed_func = 0;
     const char* state = "Error";
     const char* tag = NULL;
+    const char* type = NULL;
+    amxc_string_t userflags;
 
+    amxc_string_init(&userflags, 0);
     set_state_of("BackupStatus", "OnGoing");
 
+    when_null_trace(args, exit, ERROR, "Invalid arguments");
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
     when_null_trace(services, exit, ERROR, "Could not find object %s.Service.", pcm_root_object());
 
-    usersetting = GET_BOOL(args, "usersetting");
-    if(usersetting) {
-        tag = GET_CHAR(args, "tag");
-        when_str_empty_status(tag, exit, rc = amxd_status_invalid_arg);
+    type = GET_CHAR(args, "Type");
+    type = (STR_EMPTY(type))? "upc": type;
+
+    tag = GET_CHAR(args, "Tag");
+    tag = (STR_EMPTY(tag))? "Manual": tag;
+
+    if(strcmp(type, "upc") == 0) {
+        amxc_string_set(&userflags, "upc,usersetting");
+    } else if(strcmp(type, "export") == 0) {
+        amxc_string_set(&userflags, "usersetting");
+    }
+
+    if(!(STR_EMPTY(GET_CHAR(args, "Flags")))) {
+        if(STR_EMPTY(amxc_string_get(&userflags, 0))) {
+            amxc_string_appendf(&userflags, "%s", GET_CHAR(args, "Flags"));
+        } else {
+            amxc_string_appendf(&userflags, ",%s", GET_CHAR(args, "Flags"));
+        }
     }
 
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
-        failed_func += pcm_backup_service(service, usersetting);
+        failed_func += pcm_backup_service(service, type, amxc_string_get(&userflags, 0));
         executed_func++;
     }
 
-    if(failed_func == 0) {
-        state = "Success";
-    } else if(failed_func < executed_func) {
-        state = "PartialSuccess";
+    if(strcmp(type, "export") == 0) {
+        when_false_trace(prepare_exported_backup(ret, tag), exit, ERROR, "Preparing the exported backup failed");
     }
 
-    if(usersetting) {
-        when_false_status(prepare_usersetting_backup(ret, tag), exit, state = "Error");
-    }
     rc = amxd_status_ok;
+    state = (failed_func == 0)? "Success": ((failed_func < executed_func)? "PartialSuccess": "Error");
+    SAH_TRACEZ_INFO(ME, "The backup method completed with Status: %s", state);
 
 exit:
+    amxc_string_clean(&userflags);
     set_state_of("BackupStatus", state);
     return rc;
 }
@@ -396,37 +424,36 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
                        UNUSED amxc_var_t* ret) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxd_object_t* services = NULL;
-    bool usersetting = false;
     uint16_t executed_func = 0;
     uint16_t failed_func = 0;
-    const char* alias = NULL;
     const char* state = "Error";
+    const char* type = NULL;
+    const char* file_ref = NULL;
 
     set_state_of("RestoreStatus", "OnGoing");
 
+    when_null_trace(args, exit, ERROR, "Invalid arguments");
     services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
-    alias = GET_CHAR(args, "FileRef");
+    when_null_trace(services, exit, ERROR, "Could not find object %s.Service.", pcm_root_object());
 
-    when_null(services, exit);
+    type = GET_CHAR(args, "Type");
+    type = (STR_EMPTY(type))? "upc": type;
 
-    if(!(STR_EMPTY(alias))) {
-        usersetting = true;
-        when_false(prepare_usersetting_restore(alias), exit);
+    file_ref = GET_CHAR(args, "FileRef");
+    if(strcmp(type, "export") == 0) {
+        when_str_empty_trace(file_ref, exit, ERROR, "File_Ref is not provided for the export type");
+        when_false_trace(prepare_exported_restore(file_ref), exit, ERROR, "Preparing to restore the exported backup failed [%s]", file_ref);
     }
 
     amxd_object_for_each(instance, it, services) {
         amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
-        failed_func += pcm_restore_service(service, usersetting);
+        failed_func += pcm_restore_service(service, type);
         executed_func++;
     }
 
-    if(failed_func == 0) {
-        state = "Success";
-    } else if(failed_func < executed_func) {
-        state = "PartialSuccess";
-    }
-
     rc = amxd_status_ok;
+    state = (failed_func == 0)? "Success": ((failed_func < executed_func)? "PartialSuccess": "Error");
+    SAH_TRACEZ_INFO(ME, "The Restore method completed with Status: %s", state);
 
 exit:
     set_state_of("RestoreStatus", state);

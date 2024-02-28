@@ -109,13 +109,14 @@ typedef enum {
 const char* pcm_root_object(void);
 amxd_dm_t* PRIVATE pcm_get_dm(void);
 amxo_parser_t* PRIVATE pcm_get_parser(void);
-const char* PRIVATE pcm_get_store_path(bool usersetting);
+const char* PRIVATE pcm_get_store_path(const char* type);
 const char* PRIVATE pcm_get_modules_path(void);
 amxc_llist_it_t* PRIVATE add_scheduler_string(const char* text);
 const char* PRIVATE pcm_get_ctrl(void);
-void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* const args, bool usersetting);
+void PRIVATE pcm_backup_file_path(const char* service, amxc_var_t* store_args, const char* backup_type);
 amxd_object_t* PRIVATE pcm_get_service(const char* name);
 pcm_filetype_t PRIVATE pcm_get_file_type(void);
+amxc_string_t* pcm_get_backup_file(const char* name);
 
 int _pcm_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 

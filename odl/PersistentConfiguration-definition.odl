@@ -50,20 +50,22 @@
 
       /**
        * Backup all upgrade persistent configuration from the gateway.
-       * @param usersetting select upc or usersetting data to be backed up
-       * @param tag of the backup file.Mandatory for usersetting backup files [Manual, Dynamic] 
+       * @param Type Specifies the type of Backup to be performed. Available options are [upc, export, reset], the default value is "upc". The type also specifies the default values of Flags, type "upc" has Flags [upc,usersetting], type "export" has Flags [usersetting] and type "reset" has Flags [NULL]
+       * @param Tag Specifies a tag for the exported tarball backup file. Available options are [Dynamic, Manual], default value is "Manual". 
+       * @param Flags Comma-separated list of AMX userflags. The default values are defined by the type. Any new value will be appended to the default ones. A userflag can be excluded by adding the "!" prefix.
        * @return void
        * @version 1.0
        */
-       void Backup(bool usersetting, string tag);
+       void Backup(string Type, string Tag, string Flags);
 
       /**
        * Restore the upgrade persistent configuration.
-       * @param FileRef is a reference (Alias) to the BackupFile instance, NULL for the upc userflag 
+       * @param Type Specifies the type of the Restore to be performed.Available options are [upc, export, reset], default value is "upc".
+       * @param FileRef is a reference (Alias) to the BackupFile instance. Mandatory for the "export" type
        * @return void
        * @version 1.0
        */
-       void Restore(string FileRef);
+       void Restore(string Type, string FileRef);
 
       /**
        * Register a new service to PCM.

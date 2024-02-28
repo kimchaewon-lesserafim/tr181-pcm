@@ -354,7 +354,7 @@ void _backup_file_removed(UNUSED const char* const event_name,
         amxd_trans_clean(&trans);
     }
 
-    remove_file(pcm_get_store_path(true), filename);
+    remove_file(pcm_get_store_path("export"), filename);
 
 exit:
     return;

@@ -1,6 +1,7 @@
 %config {
-    backup_store_path = "tmp";
-    user_backup_path = "tmp";
+    upc_backup_path = "tmp";
+    export_backup_path = "tmp";
+    reset_backup_path = "tmp";
     pcm_modules_path = ".";
 
     import-dirs = [

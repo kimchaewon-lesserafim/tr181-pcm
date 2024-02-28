@@ -110,9 +110,11 @@ void test_can_register(UNUSED void** state) {
     amxc_var_t* data = NULL;
     amxc_var_t* info = NULL;
     amxc_var_t args;
+    amxc_var_t ret;
     amxc_string_t command;
 
     amxc_var_init(&args);
+    amxc_var_init(&ret);
     amxc_string_init(&command, 0);
 
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
@@ -132,13 +134,14 @@ void test_can_register(UNUSED void** state) {
     assert_int_equal(0, system(amxc_string_get(&command, 0)));
 
     expect_function_call(__wrap_amxm_execute_function);
-    assert_int_equal(_registerSvc(NULL, NULL, &args, NULL), amxd_status_ok);
+    assert_int_equal(_registerSvc(NULL, NULL, &args, &ret), amxd_status_ok);
     pcm_wait_for_timer_event();
     service_obj = amxd_object_findf(amxd_dm_get_root(test_pcm_get_dm()),
                                     "%s.Service.%s",
                                     PCM_ROOT_OBJ, name);
     assert_non_null(service_obj);
     amxc_var_clean(&args);
+    amxc_var_clean(&ret);
     amxc_string_clean(&command);
 }
 
