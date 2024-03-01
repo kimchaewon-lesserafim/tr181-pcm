@@ -1,3 +1,9 @@
+pcm-manager (0.17.1) unstable; urgency=medium
+
+  * Missing acl rule for PCM
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 01 Mar 2024 10:25:23 +0000
+
 pcm-manager (0.17.0) unstable; urgency=medium
 
   * [tr181-pcm] Rework the Backup/Restore API

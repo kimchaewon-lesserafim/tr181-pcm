@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.17.1 - 2024-03-01(10:25:22 +0000)
+
+### Fixes
+
+- Missing acl rule for PCM
+
 ## Release v0.17.0 - 2024-02-28(10:26:11 +0000)
 
 ### New
