@@ -1,3 +1,9 @@
+pcm-manager (0.17.2) unstable; urgency=medium
+
+  * [pcm-manager] Add support for opensslv3
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 08 Mar 2024 15:02:34 +0000
+
 pcm-manager (0.17.1) unstable; urgency=medium
 
   * Missing acl rule for PCM

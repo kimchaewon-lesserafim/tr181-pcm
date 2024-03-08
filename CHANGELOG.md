@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.17.2 - 2024-03-08(15:02:34 +0000)
+
+### Other
+
+- [pcm-manager] Add support for opensslv3
+
 ## Release v0.17.1 - 2024-03-01(10:25:22 +0000)
 
 ### Fixes
