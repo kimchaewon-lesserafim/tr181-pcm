@@ -667,12 +667,18 @@ static bool iv_gen(pcm_iv* iv) {
  */
 static bool hash_gen(unsigned char* data, size_t size, unsigned char* out_hash) {
     bool rv = false;
-    SHA_CTX sha1ctx;
+    const EVP_MD* md = EVP_sha1();
+    EVP_MD_CTX* mdctx = EVP_MD_CTX_new();
+    unsigned int md_len;
 
-    when_false(SHA1_Init(&sha1ctx), exit);
-    when_false(SHA1_Update(&sha1ctx, data, size), exit);
-    when_false(SHA1_Final(out_hash, &sha1ctx), exit);
+    when_null(mdctx, exit);
+    when_false(EVP_DigestInit_ex(mdctx, md, NULL), clean);
+    when_false(EVP_DigestUpdate(mdctx, data, size), clean);
+    when_false(EVP_DigestFinal_ex(mdctx, out_hash, &md_len), clean);
+
     rv = true;
+clean:
+    EVP_MD_CTX_free(mdctx);
 
 exit:
     return rv;
@@ -693,21 +699,25 @@ exit:
 static bool buffer_encrypt(unsigned char* in, unsigned char* out, size_t size,
                            unsigned char* key, pcm_iv* iv) {
     bool rv = false;
-    AES_KEY key_enc;
-    pcm_iv iv_enc;
+    int outlen, outlenfinal;
 
-    when_null(in, exit);
-    when_null(out, exit);
-    when_null(key, exit);
-    when_null(iv, exit);
+    EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
+    when_null(ctx, exit);
+
+    when_null(in, clean);
+    when_null(out, clean);
+    when_null(key, clean);
+    when_null(iv, clean);
 
     memset(out, 0x00, size);
-    AES_set_encrypt_key(key, KEY_SIZE, &key_enc);
-    memcpy(&iv_enc, iv, sizeof(iv_enc));
-    AES_cbc_encrypt(in, out, size, &key_enc, iv_enc.bytes, AES_ENCRYPT);
+    when_false(EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), NULL, key, iv->bytes), clean);
+    when_false(EVP_CIPHER_CTX_set_padding(ctx, 0), clean);
+    when_false(EVP_EncryptUpdate(ctx, out, &outlen, in, size), clean);
+    when_false(EVP_EncryptFinal_ex(ctx, out + outlen, &outlenfinal), clean);
 
     rv = true;
-
+clean:
+    EVP_CIPHER_CTX_free(ctx);
 exit:
     return rv;
 }
@@ -725,18 +735,28 @@ exit:
  */
 static bool buffer_decrypt(unsigned char* in, unsigned char* out, size_t size,
                            unsigned char* key, pcm_iv* iv) {
-    AES_KEY key_enc;
-    pcm_iv iv_enc;
+    bool rv = false;
+    int outlen, outlenfinal;
 
-    if((in == NULL) || (out == NULL) || (key == NULL) || (iv == NULL)) {
-        return false;
-    }
+    EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
+    when_null(ctx, exit);
+
+    when_null(in, clean);
+    when_null(out, clean);
+    when_null(key, clean);
+    when_null(iv, clean);
 
     memset(out, 0x00, size);
-    AES_set_decrypt_key(key, KEY_SIZE, &key_enc);
-    memcpy(&iv_enc, iv, sizeof(iv_enc));
-    AES_cbc_encrypt(in, out, size, &key_enc, iv_enc.bytes, AES_DECRYPT);
-    return true;
+    when_false(EVP_DecryptInit_ex(ctx, EVP_aes_128_cbc(), NULL, key, iv->bytes), clean);
+    when_false(EVP_CIPHER_CTX_set_padding(ctx, 0), clean);
+    when_false(EVP_DecryptUpdate(ctx, out, &outlen, in, size), clean);
+    when_false(EVP_DecryptFinal_ex(ctx, out + outlen, &outlenfinal), clean);
+
+    rv = true;
+clean:
+    EVP_CIPHER_CTX_free(ctx);
+exit:
+    return rv;
 }
 
 /** Writes the content of a given character array to a file with the specified name.
