@@ -36,6 +36,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/pcm-manager.odl $(DEST)/etc/amx/$(COMPONENT)/pcm-manager.odl
 	$(INSTALL) -D -p -m 0644 odl/pcm-manager_caps.odl $(DEST)/etc/amx/$(COMPONENT)/pcm-manager_caps.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-definition.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-pcm_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
@@ -51,6 +52,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/pcm-manager.odl $(PKGDIR)/etc/amx/$(COMPONENT)/pcm-manager.odl
 	$(INSTALL) -D -p -m 0644 odl/pcm-manager_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/pcm-manager_caps.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-pcm_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
@@ -73,6 +75,7 @@ doc:
 	$(eval ODLFILES += odl/pcm-manager.odl)
 	$(eval ODLFILES += odl/pcm-manager_caps.odl)
 	$(eval ODLFILES += odl/PersistentConfiguration-definition.odl)
+	$(eval ODLFILES += odl/$(COMPONENT)_mapping.odl)
 	$(eval ODLFILES += odl/PersistentConfiguration-service.odl)
 	$(eval ODLFILES += odl/PersistentConfiguration-schema.odl)
 	$(eval ODLFILES += odl/PersistentConfiguration-config.odl)
