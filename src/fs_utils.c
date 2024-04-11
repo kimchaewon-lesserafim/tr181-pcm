@@ -328,7 +328,7 @@ bool pcm_tar_create(const char* path, const char* filename) {
         len = read(file_fd, buff, sizeof(buff));
         while(len > 0) {
             len_data = archive_write_data(a, buff, len);
-            SAH_TRACEZ_INFO(ME, "File %s read/write %u/%u bytes", filepath_str, len, len_data);
+            SAH_TRACEZ_INFO(ME, "File %s read/write %zd/%zd bytes", filepath_str, len, len_data);
             len = read(file_fd, buff, sizeof(buff));
         }
 

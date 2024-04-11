@@ -1,3 +1,5 @@
+#include "global_amxb_timeouts.odl";
+
 %config {
     // main files
     dm_name = "PersistentConfiguration";
