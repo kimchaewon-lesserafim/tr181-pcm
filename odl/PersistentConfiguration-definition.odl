@@ -14,6 +14,14 @@
        }
 
       /**
+       * A comma-separated string that holds the supported userflags from the PCM-Manager.
+       *
+       * @version 1.0
+       */
+       %protected %read-only csv_string SupportedUserflags = "upc,usersetting,wifisetting";
+
+
+      /**
        * Global enable flag for the backup/restore service.
        *
        * @version 1.0
