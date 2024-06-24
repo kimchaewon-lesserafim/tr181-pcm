@@ -370,7 +370,10 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     const char* tag = NULL;
     const char* type = NULL;
     amxc_string_t userflags;
+    amxc_var_t values;
 
+    amxc_var_init(&values);
+    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
     amxc_string_init(&userflags, 0);
     set_state_of("BackupStatus", "OnGoing");
 
@@ -406,6 +409,15 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
 
     if(strcmp(type, "export") == 0) {
         when_false_trace(prepare_exported_backup(ret, tag), exit, ERROR, "Preparing the exported backup failed");
+
+        if(strcmp(tag, "Manual") == 0) {
+            amxb_bus_ctx_t* ctx = amxb_be_who_has("DeviceInfo.");
+            when_null_trace(ctx, exit, ERROR, "Failed to get DeviceInfo. bus ctx");
+
+            amxc_var_add_key(cstring_t, &values, "Name", GET_CHAR(ret, "FileName"));
+            rc = amxb_set(ctx, "DeviceInfo.VendorConfigFile.[Alias=='userSettings'].", &values, NULL, 5);
+            when_failed_trace(rc, exit, ERROR, "Failed to update the DeviceInfo.VendorConfigFile.[Alias=='userSettings'] instance");
+        }
     }
 
     rc = amxd_status_ok;
@@ -413,6 +425,7 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     SAH_TRACEZ_INFO(ME, "The backup method completed with Status: %s", state);
 
 exit:
+    amxc_var_clean(&values);
     amxc_string_clean(&userflags);
     set_state_of("BackupStatus", state);
     return rc;
