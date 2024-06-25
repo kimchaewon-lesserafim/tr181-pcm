@@ -113,3 +113,10 @@ int __wrap_archive_write_header(struct archive* a, struct archive_entry* e);
 int __wrap_archive_read_data_into_fd(struct archive* a, int fd);
 bool __wrap_pcm_tar_create(const char* path, const char* filename);
 bool __wrap_pcm_tar_extract(const char* path, const char* filename);
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path);
+int __wrap_amxb_set(amxb_bus_ctx_t* const bus_ctx,
+                    const char* object,
+                    amxc_var_t* values,
+                    amxc_var_t* ret,
+                    int timeout);
+void pcm_clean_ctx(void);

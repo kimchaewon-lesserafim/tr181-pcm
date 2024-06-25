@@ -96,6 +96,7 @@ int test_setup(UNUSED void** state) {
 
 int test_teardown(UNUSED void** state) {
     assert_int_equal(0, system(REMOVE_TEST_DIR));
+    pcm_clean_ctx();
     pcm_test_helper_teardown(&test_env);
     return 0;
 }

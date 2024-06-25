@@ -79,11 +79,19 @@ extern int __real_archive_write_header(struct archive*, struct archive_entry*);
 extern int __real_archive_read_data_into_fd(struct archive*, int fd);
 extern bool __real_pcm_tar_create(const char* path, const char* file_name);
 extern bool __real_pcm_tar_extract(const char* path, const char* file_name);
+extern amxb_bus_ctx_t* __real_amxb_be_who_has(const char* object_path);
 
 static amxp_signal_t* signal_handler = NULL;
 static func_return_t return_function_value = called;
 static bool tar_append_to_fail = false;
 static bool tar_extract_to_fail = false;
+static amxb_bus_ctx_t* ctx;
+
+void pcm_clean_ctx(void) {
+    if(ctx != NULL) {
+        free(ctx);
+    }
+}
 
 static amxd_status_t ImportTest(amxd_object_t* object,
                                 amxd_function_t* func,
@@ -284,5 +292,22 @@ int __wrap_amxo_parser_save_object(UNUSED amxo_parser_t* pctx,
                                    UNUSED const char* filename,
                                    UNUSED amxd_object_t* object,
                                    UNUSED bool append) {
+    return 0;
+}
+
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path) {
+    if((object_path != NULL) && (strcmp(object_path, "DeviceInfo.") == 0)) {
+        ctx = (amxb_bus_ctx_t*) calloc(1, sizeof(amxb_bus_ctx_t));
+        return ctx;
+    } else {
+        return __real_amxb_be_who_has(object_path);
+    }
+}
+
+int __wrap_amxb_set(amxb_bus_ctx_t* const bus_ctx,
+                    const char* object,
+                    amxc_var_t* values,
+                    amxc_var_t* ret,
+                    int timeout) {
     return 0;
 }
