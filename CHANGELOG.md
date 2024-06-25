@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.1 - 2024-06-25(08:16:30 +0000)
+
+### Other
+
+- [DeviceInfo] VendorConfigFile instance must be created when we call the PCM.Backup
+
 ## Release v0.19.0 - 2024-04-16(11:01:38 +0000)
 
 ### New
