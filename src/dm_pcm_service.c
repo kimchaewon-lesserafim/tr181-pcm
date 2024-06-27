@@ -110,6 +110,7 @@ int pcm_backup_service(amxd_object_t* service, const char* type, const char* use
     amxc_var_t ret;
     amxc_var_t* backup_data = NULL;
     amxb_bus_ctx_t* ctx = NULL;
+    uint32_t current_access = 0;
     amxc_var_t export_args;
 
     amxc_var_init(&ret);
@@ -132,8 +133,12 @@ int pcm_backup_service(amxd_object_t* service, const char* type, const char* use
     amxc_var_add_key(bool, &export_args, "changed", true);
     amxc_var_add_key(bool, &export_args, "usersetting", (strcmp(type, "export") == 0)? true:false);
 
-    if(AMXB_STATUS_OK != amxb_call(ctx, service_object, export, &export_args, &ret, 5)) {
-        SAH_TRACEZ_ERROR(ME, "Export [%s] function failed on service %s", export, name);
+    current_access = ctx->access;
+    amxb_set_access(ctx, AMXB_PROTECTED);
+    retval = amxb_call(ctx, service_object, export, &export_args, &ret, 5);
+    amxb_set_access(ctx, current_access);
+    if(AMXB_STATUS_OK != retval) {
+        SAH_TRACEZ_ERROR(ME, "Export [%s] function failed on service %s %s [%d]", export, name, amxd_status_string(retval), retval);
         pcm_mark_service_action(name, "ExportStatus", "Error");
         goto exit;
     }
@@ -171,6 +176,7 @@ int pcm_restore_service(amxd_object_t* service, const char* type) {
     amxc_var_t backup;
     amxc_var_t ret;
     amxb_bus_ctx_t* ctx = NULL;
+    uint32_t current_access = 0;
     amxc_string_t* file_name = NULL;
 
     amxc_var_init(&backup);
@@ -196,8 +202,12 @@ int pcm_restore_service(amxd_object_t* service, const char* type) {
         goto exit;
     }
 
-    if(AMXB_STATUS_OK != amxb_call(ctx, service_object, import, &backup, &ret, 5)) {
-        SAH_TRACEZ_ERROR(ME, "Execute %s on service %s failed", import, name);
+    current_access = ctx->access;
+    amxb_set_access(ctx, AMXB_PROTECTED);
+    retval = amxb_call(ctx, service_object, import, &backup, &ret, 5);
+    amxb_set_access(ctx, current_access);
+    if(AMXB_STATUS_OK != retval) {
+        SAH_TRACEZ_ERROR(ME, "Import [%s] function failed on service %s %s [%d]", import, name, amxd_status_string(retval), retval);
         pcm_mark_service_action(name, "ImportStatus", "Error");
         goto exit;
     }
