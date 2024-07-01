@@ -1,3 +1,9 @@
+pcm-manager (0.19.2) unstable; urgency=medium
+
+  * [tr181-pcm] cannot execute service protected import and export functions
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 01 Jul 2024 10:04:28 +0000
+
 pcm-manager (0.19.1) unstable; urgency=medium
 
   * [DeviceInfo] VendorConfigFile instance must be created when we call the PCM.Backup

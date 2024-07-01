@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.2 - 2024-07-01(10:04:28 +0000)
+
+### Fixes
+
+- [tr181-pcm] cannot execute service protected import and export functions
+
 ## Release v0.19.1 - 2024-06-25(08:16:30 +0000)
 
 ### Other
