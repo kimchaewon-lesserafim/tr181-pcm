@@ -12,6 +12,8 @@
          * @version 1.0
          */
          %persistent object Service[] {
+            counted with ServiceNumberOfEntries;
+
             /**
              * Unique name of the service.
              *

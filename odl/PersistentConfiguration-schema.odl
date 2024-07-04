@@ -12,6 +12,8 @@
          * @version 1.0
          */
         %persistent object Schema[] {
+            counted with SchemaNumberOfEntries;
+
             /**
              * A unique key used to reference this instance.
              *

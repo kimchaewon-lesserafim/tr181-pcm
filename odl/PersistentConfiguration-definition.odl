@@ -154,6 +154,8 @@
          * @version 1.0
          */
          object BackupFile[] {
+            counted with BackupFileNumberOfEntries;
+
             /**
              * Unique name of the service.
              *
