@@ -45,6 +45,8 @@ import "${name}.so" as "${name}";
 
 include "${definition_file}";
 
+requires "Users.User.";
+
 %define {
     entry-point pcm-manager.pcm_main;
 }
