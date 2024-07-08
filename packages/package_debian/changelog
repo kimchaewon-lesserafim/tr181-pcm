@@ -1,3 +1,9 @@
+pcm-manager (0.19.3) unstable; urgency=medium
+
+  * TR-181: Device.PersistentConfiguration data model issues 19.03.2024
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 08 Jul 2024 08:40:43 +0000
+
 pcm-manager (0.19.2) unstable; urgency=medium
 
   * [tr181-pcm] cannot execute service protected import and export functions

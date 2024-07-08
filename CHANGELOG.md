@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.3 - 2024-07-08(08:40:42 +0000)
+
+### Other
+
+- TR-181: Device.PersistentConfiguration data model issues 19.03.2024
+
 ## Release v0.19.2 - 2024-07-01(10:04:28 +0000)
 
 ### Fixes
