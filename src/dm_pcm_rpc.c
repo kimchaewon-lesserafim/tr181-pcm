@@ -371,7 +371,9 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
     const char* type = NULL;
     amxc_string_t userflags;
     amxc_var_t values;
+    amxc_string_t filename;
 
+    amxc_string_init(&filename, 0);
     amxc_var_init(&values);
     amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
     amxc_string_init(&userflags, 0);
@@ -413,8 +415,9 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
         if(strcmp(tag, "Manual") == 0) {
             amxb_bus_ctx_t* ctx = amxb_be_who_has("DeviceInfo.");
             when_null_trace(ctx, exit, ERROR, "Failed to get DeviceInfo. bus ctx");
+            amxc_string_setf(&filename, "/tmp/pcm.usr/%s", GET_CHAR(ret, "FileName"));
 
-            amxc_var_add_key(cstring_t, &values, "Name", GET_CHAR(ret, "FileName"));
+            amxc_var_add_key(cstring_t, &values, "Name", amxc_string_get(&filename, 0));
             rc = amxb_set(ctx, "DeviceInfo.VendorConfigFile.[Alias=='userSettings'].", &values, NULL, 5);
             when_failed_trace(rc, exit, ERROR, "Failed to update the DeviceInfo.VendorConfigFile.[Alias=='userSettings'] instance");
         }
@@ -427,6 +430,7 @@ amxd_status_t _Backup(UNUSED amxd_object_t* object,
 exit:
     amxc_var_clean(&values);
     amxc_string_clean(&userflags);
+    amxc_string_clean(&filename);
     set_state_of("BackupStatus", state);
     return rc;
 }
