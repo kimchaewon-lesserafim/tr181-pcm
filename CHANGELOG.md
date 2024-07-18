@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.5 - 2024-07-18(12:54:08 +0000)
+
+### Other
+
+- [tr181-deviceinfo] missing VendorConfigFile path for upload
+
 ## Release v0.19.4 - 2024-07-08(13:58:07 +0000)
 
 ## Release v0.19.3 - 2024-07-08(08:40:42 +0000)

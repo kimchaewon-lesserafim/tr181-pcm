@@ -1,3 +1,9 @@
+pcm-manager (0.19.5) unstable; urgency=medium
+
+  * [tr181-deviceinfo] missing VendorConfigFile path for upload
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 18 Jul 2024 12:54:09 +0000
+
 pcm-manager (0.19.4) unstable; urgency=medium
 
 
