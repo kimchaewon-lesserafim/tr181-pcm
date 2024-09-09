@@ -41,6 +41,7 @@
 
 import "${name}.so" as "${name}";
 #include "mod_sahtrace.odl";
+#include "mod_apparmor.odl";
 #include "pcm-manager_caps.odl";
 
 include "${definition_file}";
