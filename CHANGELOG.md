@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.7 - 2024-09-10(07:09:01 +0000)
+
+### Other
+
+- [AppArmor] Create AppAmor profile for plugins
+
 ## Release v0.19.6 - 2024-07-23(07:40:00 +0000)
 
 ### Fixes
