@@ -1,3 +1,9 @@
+pcm-manager (0.19.8) unstable; urgency=medium
+
+  * Update pcm-manager script
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 25 Sep 2024 14:27:06 +0000
+
 pcm-manager (0.19.7) unstable; urgency=medium
 
   * [AppArmor] Create AppAmor profile for plugins
