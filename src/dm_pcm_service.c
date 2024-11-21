@@ -340,6 +340,7 @@ amxd_status_t pcm_add_backup_file(const char* filename, const char* tag, amxc_ts
     amxc_var_add_key(cstring_t, results, "Alias", alias);
     amxc_var_add_key(amxc_ts_t, results, "CreationDate", date);
     amxc_var_add_key(cstring_t, results, "FileName", filename);
+    amxc_var_add_key(cstring_t, results, "FilePath", pcm_get_store_path("export"));
     SAH_TRACEZ_INFO(ME, "BackupFile instance [%s] was added successfully", alias);
 
 exit:
