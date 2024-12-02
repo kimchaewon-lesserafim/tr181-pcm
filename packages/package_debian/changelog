@@ -1,3 +1,9 @@
+pcm-manager (0.19.9) unstable; urgency=medium
+
+  * [tr181-deviceInfo] Remove File Path from Name Parameter for Security
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 02 Dec 2024 16:27:16 +0000
+
 pcm-manager (0.19.8) unstable; urgency=medium
 
   * Update pcm-manager script
