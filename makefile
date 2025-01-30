@@ -46,6 +46,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-xml.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-xml.so
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/debug_pcm.sh $(DEST)/usr/lib/debuginfo/debug_pcm.sh
 	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
@@ -63,6 +64,7 @@ package: all
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/debug_pcm.sh $(PKGDIR)/usr/lib/debuginfo/debug_pcm.sh
 	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
