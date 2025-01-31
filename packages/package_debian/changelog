@@ -1,3 +1,9 @@
+pcm-manager (0.19.11) unstable; urgency=medium
+
+  * - Add the back-up json files (compressed) in the getDebugInformation.
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 31 Jan 2025 14:40:15 +0000
+
 pcm-manager (0.19.9) unstable; urgency=medium
 
   * [tr181-deviceInfo] Remove File Path from Name Parameter for Security

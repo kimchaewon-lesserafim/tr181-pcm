@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.11 - 2025-01-31(14:40:14 +0000)
+
+### Other
+
+- - Add the back-up json files (compressed) in the getDebugInformation.
+
 ## Release v0.19.9 - 2024-12-02(16:27:16 +0000)
 
 ### Other
