@@ -40,6 +40,8 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(DEST)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
+	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults.d/;)
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(DEST)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
@@ -57,6 +59,8 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-service.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-service.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-schema.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-schema.odl
 	$(INSTALL) -D -p -m 0644 odl/PersistentConfiguration-config.odl $(PKGDIR)/etc/amx/$(COMPONENT)/PersistentConfiguration-config.odl
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
 	$(INSTALL) -D -p -m 0660 acl/admin/$(COMPONENT).json $(PKGDIR)$(ACLDIR)/admin/$(COMPONENT).json
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-pcm-json.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-pcm-json.so
@@ -81,6 +85,8 @@ doc:
 	$(eval ODLFILES += odl/PersistentConfiguration-service.odl)
 	$(eval ODLFILES += odl/PersistentConfiguration-schema.odl)
 	$(eval ODLFILES += odl/PersistentConfiguration-config.odl)
+	# expand/substitute source wildcard instead of using destination directory: the destination directory can contain files from another artifact not intended for pcb_docgen use
+	$(eval ODLFILES += $(wildcard odl/defaults.d/*.odl))
 
 	mkdir -p output/xml
 	mkdir -p output/html
