@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.19.12 - 2025-03-20(12:57:38 +0000)
+
+### New
+
+- - [tr181-pcm] Add support for defaults.d directory
+
 ## Release v0.19.11 - 2025-01-31(14:40:14 +0000)
 
 ### Other

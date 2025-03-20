@@ -1,3 +1,9 @@
+pcm-manager (0.19.12) unstable; urgency=medium
+
+  * - [tr181-pcm] Add support for defaults.d directory
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Mar 2025 12:57:39 +0000
+
 pcm-manager (0.19.11) unstable; urgency=medium
 
   * - Add the back-up json files (compressed) in the getDebugInformation.
