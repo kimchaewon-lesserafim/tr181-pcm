@@ -1,3 +1,9 @@
+pcm-manager (0.20.0) unstable; urgency=medium
+
+  * [Plugin][tr181-pcm] Replace prefix X_PRPL-COM by X_PRLPWARE-COM within global variable call
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 21 Mar 2025 09:33:52 +0000
+
 pcm-manager (0.19.12) unstable; urgency=medium
 
   * - [tr181-pcm] Add support for defaults.d directory
