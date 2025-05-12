@@ -1,3 +1,9 @@
+pcm-manager (0.20.1) unstable; urgency=medium
+
+  * [JSON Files] Removal of Hardcoded Prefix in ACL
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 12 May 2025 10:14:11 +0000
+
 pcm-manager (0.20.0) unstable; urgency=medium
 
   * [Plugin][tr181-pcm] Replace prefix X_PRPL-COM by X_PRLPWARE-COM within global variable call
