@@ -45,7 +45,8 @@ DOCDIR ?= $(PREFIX)share/doc/pcm-manager
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_AMX_PCM_ORDER ?= 17
+CONFIG_SAH_AMX_PCM_START_ORDER ?= 17
+CONFIG_SAH_AMX_PCM_STOP_ORDER ?= 83
 CONFIG_SAH_AMX_PCM_RUN_AS_USER ?= tr181_app
 CONFIG_SAH_AMX_PCM_RUN_AS_GROUP ?= tr181_app
 ifeq ($(DEFINE_ALL_BOOLEANS),y)
