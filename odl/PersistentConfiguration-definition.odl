@@ -18,7 +18,7 @@
        *
        * @version 1.0
        */
-       %protected %read-only csv_string SupportedUserflags = "upc,usersetting,wifisetting";
+       %persistent %protected %read-only csv_string SupportedUserflags = "upc,usersetting,wifisetting";
 
 
       /**
