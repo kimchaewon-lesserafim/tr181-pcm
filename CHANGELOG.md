@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.20.2 - 2025-05-20(15:37:01 +0000)
+
+### Fixes
+
+- - [pcm-manager] supported flags not persistent over reboot
+
 ## Release v0.20.1 - 2025-05-12(10:14:09 +0000)
 
 ### Other

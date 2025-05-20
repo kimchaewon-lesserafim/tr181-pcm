@@ -1,3 +1,9 @@
+pcm-manager (0.20.2) unstable; urgency=medium
+
+  * - [pcm-manager] supported flags not persistent over reboot
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 20 May 2025 15:37:02 +0000
+
 pcm-manager (0.20.1) unstable; urgency=medium
 
   * [JSON Files] Removal of Hardcoded Prefix in ACL
