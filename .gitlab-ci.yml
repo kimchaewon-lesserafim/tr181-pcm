@@ -1,8 +1,2 @@
-variables:
-  PC_PACKAGE_DEPS: libamxb libamxc libamxp libamxd libamxo libamxm libamxj sah-lib-sahtrace-dev libxml2-dev libarchive-dev
-  PC_DOC_CHECK: "off"
-  BUILD_TARGET: pcm-manager
-  PC_GPLUSPLUS: "off"
-
 include:
-  - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
+  - remote: 'https://gitlab.com/prpl-foundation/tooling/yml-templates/raw/main/.component-pipeline.yml'
