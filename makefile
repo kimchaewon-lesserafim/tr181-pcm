@@ -71,26 +71,10 @@ package: all
 changelog:
 	$(call create_changelog)
 
-doc:
-	$(eval ODLFILES += odl/pcm-manager.odl)
-	$(eval ODLFILES += odl/pcm-manager_caps.odl)
-	$(eval ODLFILES += odl/PersistentConfiguration-definition.odl)
-	$(eval ODLFILES += odl/$(COMPONENT)_mapping.odl)
-	$(eval ODLFILES += odl/PersistentConfiguration-service.odl)
-	$(eval ODLFILES += odl/PersistentConfiguration-schema.odl)
-	$(eval ODLFILES += odl/PersistentConfiguration-config.odl)
-
-	mkdir -p output/xml
-	mkdir -p output/html
-	mkdir -p output/confluence
-	amxo-cg -Gxml,output/xml/$(COMPONENT).xml $(or $(ODLFILES), "")
-	amxo-xml-to -x html -o output-dir=output/html -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
-	amxo-xml-to -x confluence -o output-dir=output/confluence -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
-
 test:
 	$(MAKE) -C test run
 	$(MAKE) -C mod-pcm-json/test run
 	$(MAKE) -C mod-pcm-xml/test run
 	$(MAKE) -C test coverage
 
-.PHONY: all clean changelog install package doc test
+.PHONY: all clean changelog install package test
