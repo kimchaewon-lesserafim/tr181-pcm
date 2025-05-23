@@ -1,3 +1,9 @@
+pcm-manager (0.20.3) unstable; urgency=medium
+
+  * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 23 May 2025 15:06:18 +0000
+
 pcm-manager (0.20.2) unstable; urgency=medium
 
   * - [pcm-manager] supported flags not persistent over reboot
