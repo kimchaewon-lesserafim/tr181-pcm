@@ -49,6 +49,7 @@ install: all
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/debug_pcm.sh $(DEST)/usr/lib/debuginfo/debug_pcm.sh
+	$(INSTALL) -D -p -m 0644 scripts/preHookscript.sh $(DEST)/etc/amx/deviceinfo-manager/scripts/BackupRestoreScripts/preHookscript.sh
 	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
@@ -69,6 +70,7 @@ package: all
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/debug_pcm.sh $(PKGDIR)/usr/lib/debuginfo/debug_pcm.sh
+	$(INSTALL) -D -p -m 0644 scripts/preHookscript.sh $(PKGDIR)/etc/amx/deviceinfo-manager/scripts/BackupRestoreScripts/preHookscript.sh
 	$(INSTALL) -D -p -m 0755 scripts/tr181-pcm.sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
