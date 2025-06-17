@@ -73,6 +73,12 @@
 
 #define ME "pcm"
 
+#define DEFAULT_RESTORE_CMD "/usr/lib/amx/scripts/restore_next_boot.sh"
+#define MAX_CMD_ARGS 10                               // Define a reasonable limit for command line arguments
+#define ARGS_ARRAY_SIZE MAX_CMD_ARGS + 2              // +1 (command) + 1 NULL termination = +2
+#define AMXP_TIMEOUT 5000
+#define MAX_BUFFER_SIZE 256
+
 static amxd_status_t pcm_fill_object_parameters(const char* mode, amxd_trans_t* trans, const amxc_var_t* parameters) {
     amxd_status_t rc = amxd_status_unknown_error;
     amxc_var_t* order = NULL;
@@ -87,6 +93,8 @@ static amxd_status_t pcm_fill_object_parameters(const char* mode, amxd_trans_t* 
                                    GETP_ARG(parameters, "rpcImport"));
         rc &= amxd_trans_set_param(trans, "ExportCallback",
                                    GETP_ARG(parameters, "rpcExport"));
+        rc &= amxd_trans_set_param(trans, "MergeCallback",
+                                   GETP_ARG(parameters, "rpcMerge"));
         rc &= amxd_trans_set_param(trans, "Name",
                                    GETP_ARG(parameters, "dmRoot"));
         order = GETP_ARG(parameters, "priority");
@@ -226,6 +234,113 @@ exit:
     amxd_trans_clean(&transaction);
     return;
 }
+
+/**
+   @brief
+   Reboot the board via dm.
+ */
+static int pcm_dm_reboot_board(void) {
+    int rv = -1;
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    SAH_TRACEZ_WARNING(ME, "Rebooting the board via the DM.");
+
+    amxc_var_init(&args);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_init(&ret);
+
+    bus_ctx = amxb_be_who_has("Device.");
+    when_null_trace(bus_ctx, exit, ERROR, "Failed to get the context bus.");
+
+    amxc_var_add_key(cstring_t, &args, "Cause", "LocalReboot");
+    amxc_var_add_key(cstring_t, &args, "Reason", "Initiated by pcm-manager");
+    rv = amxb_call(bus_ctx, "Device.", "Reboot", &args, &ret, 5);
+    when_failed_trace(rv, exit, ERROR, "Failed to call Device.Reboot() for object: %d", rv);
+
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return rv;
+}
+
+/**
+   @brief
+   Reboot the board via a system command.
+ */
+static int pcm_system_reboot(void) {
+    int rv = -1;
+    amxp_subproc_t* proc = NULL;
+
+    SAH_TRACEZ_WARNING(ME, "Rebooting the board via the system.");
+
+    rv = amxp_subproc_new(&proc);
+    when_failed_trace(rv, exit, ERROR, "Failed to initialize the subprocess to reboot.");
+
+    rv = amxp_subproc_start_wait(proc, AMXP_TIMEOUT, (char*) "reboot", NULL);
+    when_failed_trace(rv, exit, ERROR, "Failed to run the reboot command.");
+
+    rv = -1;
+    when_failed_trace(amxp_subproc_get_exitstatus(proc), exit, ERROR, "Failed to reboot the board.");
+
+    rv = 0;
+exit:
+    amxp_subproc_delete(&proc);
+    return rv;
+}
+
+/**
+   @brief
+   Reboot the board.
+ */
+static int pcm_reboot_board(void) {
+    int rv = -1;
+
+    SAH_TRACEZ_WARNING(ME, "Rebooting the board.");
+
+    rv = pcm_dm_reboot_board();
+    when_true(rv == 0, exit);
+
+    SAH_TRACEZ_WARNING(ME, "Something went wrong with TR-181 reboot, performing a system reboot.");
+    rv = pcm_system_reboot();
+
+exit:
+    return rv;
+}
+
+static int pcm_restore_next_boot(void) {
+    int status = -1;
+    amxp_subproc_t* proc = NULL;
+    const cstring_t cmd_config = pcm_get_restore_next_boot_script();
+    const cstring_t cmd = STR_EMPTY(cmd_config) ? DEFAULT_RESTORE_CMD : cmd_config;
+    char* args[ARGS_ARRAY_SIZE] = { 0 };
+    char buffer[MAX_BUFFER_SIZE] = { 0 };            // Buffer to store a mutable copy of cmd
+    char* token = NULL;
+    int argc = 0;
+
+    when_str_empty(cmd, exit);
+
+    strncpy(buffer, cmd, MAX_BUFFER_SIZE - 1);
+    buffer[MAX_BUFFER_SIZE - 1] = '\0';
+    token = strtok(buffer, " ");
+    argc = 0;
+    while(token != NULL && argc < ARGS_ARRAY_SIZE - 1) {
+        args[argc++] = token;
+        token = strtok(NULL, " ");
+    }
+
+    amxp_subproc_new(&proc);
+    amxp_subproc_vstart_wait(proc, AMXP_TIMEOUT, args);
+
+    status = amxp_subproc_get_exitstatus(proc);
+    when_failed_trace(status, exit, ERROR, "Failed to execute the command '%s', with error code: (%i)", cmd, status);
+
+exit:
+    amxp_subproc_delete(&proc);
+    return status;
+}
+
 
 amxd_status_t _registerSvc(UNUSED amxd_object_t* object,
                            UNUSED amxd_function_t* func,
@@ -426,9 +541,11 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
     amxd_object_t* services = NULL;
     uint16_t executed_func = 0;
     uint16_t failed_func = 0;
+    const char* prev_state = NULL;
     const char* state = "Error";
     const char* type = NULL;
     const char* file_ref = NULL;
+    bool export_type = false;
 
     set_state_of("RestoreStatus", "OnGoing");
 
@@ -441,8 +558,16 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
 
     file_ref = GET_CHAR(args, "FileRef");
     if(strcmp(type, "export") == 0) {
+        export_type = true;
         when_str_empty_trace(file_ref, exit, ERROR, "File_Ref is not provided for the export type");
         when_false_trace(prepare_exported_restore(file_ref), exit, ERROR, "Preparing to restore the exported backup failed [%s]", file_ref);
+
+        //Backup upc
+        amxd_object_for_each(instance, it, services) {
+            amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
+            failed_func += pcm_backup_service(service, "upc", "!usersetting");
+            executed_func++;
+        }
     }
 
     amxd_object_for_each(instance, it, services) {
@@ -451,10 +576,23 @@ amxd_status_t _Restore(UNUSED amxd_object_t* object,
         executed_func++;
     }
 
-    rc = amxd_status_ok;
     state = (failed_func == 0)? "Success": ((failed_func < executed_func)? "PartialSuccess": "Error");
     SAH_TRACEZ_INFO(ME, "The Restore method completed with Status: %s", state);
 
+    if(export_type && (strcmp(state, "Error") != 0)) {
+        prev_state = state;
+        state = "Error";
+
+        //Set the file to restore in the next boot
+        when_failed_trace(pcm_restore_next_boot(), exit, ERROR, "Failed to set to restore on next boot.");
+
+        //Reboot the board
+        when_failed_trace(pcm_reboot_board(), exit, ERROR, "Failed to reboot the board");
+
+        state = prev_state;
+    }
+
+    rc = amxd_status_ok;
 exit:
     set_state_of("RestoreStatus", state);
     return rc;

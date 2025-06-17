@@ -178,6 +178,11 @@ const char* PRIVATE pcm_get_modules_path(void) {
     return amxc_var_constcast(cstring_t, setting);
 }
 
+const char* PRIVATE pcm_get_restore_next_boot_script(void) {
+    amxc_var_t* setting = amxo_parser_get_config(pcm_get_parser(), "restore_next_boot_script");
+    return amxc_var_constcast(cstring_t, setting);
+}
+
 amxc_llist_it_t* PRIVATE add_scheduler_string(const char* text) {
     return amxc_llist_add_string(&scheduled_backups, text);
 }

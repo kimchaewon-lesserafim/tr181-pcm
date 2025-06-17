@@ -125,6 +125,7 @@ void test_can_register(UNUSED void** state) {
     info = amxc_var_add_key(amxc_htable_t, data, "info", NULL);
     amxc_var_add_key(cstring_t, info, "rpcImport", "ImportTest");
     amxc_var_add_key(cstring_t, info, "rpcExport", "ExportTest");
+    amxc_var_add_key(cstring_t, info, "rpcMerge", "MergeTest");
     amxc_var_add_key(int32_t, info, "priority", 0);
     amxc_var_add_key(cstring_t, info, "dmRoot", service_name);
     amxc_var_add_key(cstring_t, info, "version", "1.0");
@@ -233,6 +234,9 @@ void test_can_restore_usersetting(UNUSED void** state) {
     free(inst_tag);
 
     set_func_return_value(success);
+    expect_function_call(__wrap_amxm_execute_function);
+    expect_function_call(__wrap_amxm_execute_function);
+    expect_function_call(__wrap_amxm_execute_function);
     expect_function_call(__wrap_amxm_execute_function);
     set_tar_extract_to_fail(false);
     set_func_return_value(called);
@@ -405,6 +409,7 @@ void test_support_service_restart(UNUSED void** state) {
     info = amxc_var_add_key(amxc_htable_t, data, "info", NULL);
     amxc_var_add_key(cstring_t, info, "rpcImport", "ImportTest");
     amxc_var_add_key(cstring_t, info, "rpcExport", "ExportTest");
+    amxc_var_add_key(cstring_t, info, "rpcMerge", "MergeTest");
     amxc_var_add_key(int32_t, info, "priority", 0);
     amxc_var_add_key(cstring_t, info, "dmRoot", service_name);
     amxc_var_add_key(cstring_t, info, "version", "1.0");

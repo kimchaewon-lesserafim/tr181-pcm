@@ -103,6 +103,11 @@ static amxd_status_t ExportTest(amxd_object_t* object,
                                 amxc_var_t* args,
                                 amxc_var_t* ret);
 
+static amxd_status_t MergeTest(amxd_object_t* object,
+                               amxd_function_t* func,
+                               amxc_var_t* args,
+                               amxc_var_t* ret);
+
 void set_func_return_value(func_return_t value) {
     return_function_value = value;
 }
@@ -128,6 +133,18 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     } else if((NULL != func_name) && (0 == strcmp(func_name, "store-backup"))) {
         function_called();
     }
+    return 0;
+}
+
+int __wrap_amxp_subproc_start_wait(UNUSED amxp_subproc_t* subproc, UNUSED int timeout_msec, UNUSED char** cmd) {
+    return 0;
+}
+
+int __wrap_amxp_subproc_vstart_wait(UNUSED amxp_subproc_t* subproc, UNUSED int timeout_msec, UNUSED char** cmd) {
+    return 0;
+}
+
+int __wrap_amxp_subproc_get_exitstatus(UNUSED amxp_subproc_t* subproc) {
     return 0;
 }
 
@@ -197,6 +214,7 @@ void pcm_test_helper_setup(pcm_test_helper* helper) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "Backup", AMXO_FUNC(_Backup)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "ImportTest", AMXO_FUNC(ImportTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "ExportTest", AMXO_FUNC(ExportTest)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "MergeTest", AMXO_FUNC(MergeTest)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Restore", AMXO_FUNC(_Restore)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "SetActionStatus", AMXO_FUNC(_SetActionStatus)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "AddBackupFile", AMXO_FUNC(_AddBackupFile)), 0);
@@ -283,8 +301,71 @@ static amxd_status_t ImportTest(UNUSED amxd_object_t* object,
 
 static amxd_status_t ExportTest(UNUSED amxd_object_t* object,
                                 UNUSED amxd_function_t* func,
-                                UNUSED amxc_var_t* args,
+                                amxc_var_t* args,
                                 UNUSED amxc_var_t* ret) {
+    bool usersetting = GET_BOOL(args, "usersetting");
+    amxc_string_t userflags;
+    amxc_var_t* data = NULL;
+    amxc_var_t* set = NULL;
+    amxc_var_t* hgwconfig = NULL;
+    amxc_var_t* obj = NULL;
+
+    amxc_string_init(&userflags, 0);
+    amxc_string_set(&userflags, GET_CHAR(args, "Flags"));
+    amxc_var_clean(args);
+    amxc_var_init(args);
+    amxc_var_set_type(args, AMXC_VAR_ID_HTABLE);
+
+    data = amxc_var_add_key(amxc_htable_t, args, "data", NULL);
+    set = amxc_var_add_key(amxc_htable_t, data, "set", NULL);
+    hgwconfig = amxc_var_add_key(amxc_htable_t, set, "hgwconfig", NULL);
+    obj = amxc_var_add_key(amxc_htable_t, hgwconfig, "PcmManagerTest", NULL);
+    amxc_var_add_key(cstring_t, obj, "Name", "ExportedTest");
+
+    amxc_var_add_key(cstring_t, data, "version", "1.0.0");
+    amxc_var_add_key(cstring_t, data, "type", usersetting ? "usersetting" : "upc");
+    amxc_var_add_key(amxc_htable_t, data, "delete", NULL);
+    amxc_var_add_key(amxc_htable_t, data, "add", NULL);
+    amxc_var_add_key(cstring_t, data, "userflags", amxc_string_get(&userflags, 0));
+    amxc_string_clean(&userflags);
+    return amxd_status_ok;
+}
+
+static amxd_status_t MergeTest(UNUSED amxd_object_t* object,
+                               UNUSED amxd_function_t* func,
+                               amxc_var_t* args,
+                               UNUSED amxc_var_t* ret) {
+    amxc_var_t* tmp = NULL;
+    amxc_var_t* data_internal = NULL;
+    amxc_var_t* data_external = NULL;
+    bool usersetting = false;
+    amxc_string_t userflags;
+    amxc_var_t* data = amxc_var_add_key(amxc_htable_t, args, "data", NULL);
+    amxc_var_t* set = amxc_var_add_key(amxc_htable_t, data, "set", NULL);
+    amxc_var_t* hgwconfig = amxc_var_add_key(amxc_htable_t, set, "hgwconfig", NULL);
+    amxc_var_t* obj = amxc_var_add_key(amxc_htable_t, hgwconfig, "PcmManagerTest", NULL);
+    amxc_var_t* test = amxc_var_add_key(cstring_t, obj, "Name", "MergedTest");
+
+    tmp = GET_ARG(args, "internal");
+    assert_non_null(tmp);
+    data_internal = amxc_var_get_first(tmp);
+    assert_non_null(data_internal);
+
+    tmp = GET_ARG(args, "external");
+    assert_non_null(tmp);
+    data_external = amxc_var_get_first(tmp);
+    assert_non_null(data_external);
+
+    usersetting = GET_BOOL(args, "usersetting");
+    amxc_string_init(&userflags, 0);
+    amxc_string_set(&userflags, GET_CHAR(args, "Flags"));
+
+    amxc_var_add_key(cstring_t, data, "version", "1.0.0");
+    amxc_var_add_key(cstring_t, data, "type", usersetting ? "usersetting" : "upc");
+    amxc_var_add_key(amxc_htable_t, data, "delete", NULL);
+    amxc_var_add_key(amxc_htable_t, data, "add", NULL);
+    amxc_var_add_key(cstring_t, data, "userflags", amxc_string_get(&userflags, 0));
+    amxc_string_clean(&userflags);
     return amxd_status_ok;
 }
 

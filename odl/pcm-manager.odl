@@ -8,6 +8,7 @@
     export_backup_path = "/tmp/pcm.usr";
     reset_backup_path = "/perm/pcm";
     pcm_modules_path = "/usr/lib/amx/pcm-manager/modules";
+    restore_next_boot_script = "/usr/lib/amx/scripts/restore_next_boot.sh";
 
     storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";

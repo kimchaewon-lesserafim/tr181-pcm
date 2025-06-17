@@ -78,6 +78,8 @@
 #define PCMTAR_NAME "user_backup.tar"
 #define ME "pcm"
 
+#define AMXB_TIMEOUT 5
+
 static amxd_status_t pcm_store_backup(const char* service, amxc_var_t* to_store, const char* type);
 static const char* pcm_mod_names[pcm_mod_max] = { "pcm-ctrl-json", "pcm-ctrl-xml"};
 
@@ -171,17 +173,24 @@ int pcm_restore_service(amxd_object_t* service, const char* type) {
     int retval = 1;
     char* service_object = amxd_object_get_value(cstring_t, service, "Name", NULL);
     char* import = amxd_object_get_value(cstring_t, service, "ImportCallback", NULL);
+    char* merge = amxd_object_get_value(cstring_t, service, "MergeCallback", NULL);
     char* name = amxd_object_get_value(cstring_t, service, "Alias", NULL);
     char* service_status = amxd_object_get_value(cstring_t, service, "ServiceStatus", NULL);
+    amxc_var_t* tmp = NULL;
     amxc_var_t backup;
-    amxc_var_t ret;
+    amxc_var_t backup_upc;
+    amxc_var_t ret, args;
     amxb_bus_ctx_t* ctx = NULL;
     uint32_t current_access = 0;
     amxc_string_t* file_name = NULL;
 
     amxc_var_init(&backup);
+    amxc_var_init(&backup_upc);
+    amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&backup, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(&backup_upc, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_set_type(&ret, AMXC_VAR_ID_HTABLE);
 
     when_str_empty_trace(name, exit, ERROR, "Alias of the service is empty");
@@ -202,17 +211,51 @@ int pcm_restore_service(amxd_object_t* service, const char* type) {
         goto exit;
     }
 
-    current_access = ctx->access;
-    amxb_set_access(ctx, AMXB_PROTECTED);
-    retval = amxb_call(ctx, service_object, import, &backup, &ret, 5);
-    amxb_set_access(ctx, current_access);
-    if(AMXB_STATUS_OK != retval) {
-        SAH_TRACEZ_ERROR(ME, "Import [%s] function failed on service %s %s [%d]", import, name, amxd_status_string(retval), retval);
-        pcm_mark_service_action(name, "ImportStatus", "Error");
-        goto exit;
+    if(strcmp(type, "export") == 0) {
+        //Load the upc data
+        if(AMXB_STATUS_OK != pcm_load_backup(name, &backup_upc, "upc")) {
+            SAH_TRACEZ_ERROR(ME, "Load internal/upc backup file for %s failed", name);
+            pcm_mark_service_action(name, "ImportStatus", "Error");
+            goto exit;
+        }
+
+        tmp = amxc_var_add_key(amxc_htable_t, &args, "internal", NULL);
+        amxc_var_copy(tmp, &backup_upc);
+
+        tmp = amxc_var_add_key(amxc_htable_t, &args, "external", NULL);
+        amxc_var_copy(tmp, &backup);
+
+        //Merge the backup file data with the internal/upc data
+        current_access = ctx->access;
+        amxb_set_access(ctx, AMXB_PROTECTED);
+        retval = amxb_call(ctx, service_object, merge, &args, &ret, AMXB_TIMEOUT);
+        amxb_set_access(ctx, current_access);
+
+        tmp = amxc_var_get_path(&ret, "1.args", AMXC_VAR_FLAG_DEFAULT);
+        if(tmp == NULL) {
+            tmp = amxc_var_get_path(&ret, "1.", AMXC_VAR_FLAG_DEFAULT);
+        }
+        amxc_var_copy(&backup, tmp);
+
+        //Save the new merged data into the persistent folder
+        if(AMXB_STATUS_OK != pcm_store_backup(name, &backup, "upc")) {
+            SAH_TRACEZ_ERROR(ME, "Store merged backup file for %s failed", name);
+            pcm_mark_service_action(name, "ImportStatus", "Error");
+            goto exit;
+        }
+    } else {
+        current_access = ctx->access;
+        amxb_set_access(ctx, AMXB_PROTECTED);
+        retval = amxb_call(ctx, service_object, import, &backup, &ret, AMXB_TIMEOUT);
+        amxb_set_access(ctx, current_access);
+        if(AMXB_STATUS_OK != retval) {
+            SAH_TRACEZ_ERROR(ME, "Import [%s] function failed on service %s %s [%d]", import, name, amxd_status_string(retval), retval);
+            pcm_mark_service_action(name, "ImportStatus", "Error");
+            goto exit;
+        }
+        file_name = pcm_get_backup_file(name);
+        remove_file(pcm_get_store_path(type), amxc_string_get(file_name, 0));
     }
-    file_name = pcm_get_backup_file(name);
-    remove_file(pcm_get_store_path(type), amxc_string_get(file_name, 0));
 
     pcm_mark_service_action(name, "ImportStatus", "Success");
     retval = amxd_status_ok;
@@ -220,9 +263,12 @@ int pcm_restore_service(amxd_object_t* service, const char* type) {
 exit:
     free(service_object);
     free(import);
+    free(merge);
     free(name);
     free(service_status);
     amxc_var_clean(&backup);
+    amxc_var_clean(&backup_upc);
+    amxc_var_clean(&args);
     amxc_var_clean(&ret);
     amxc_string_delete(&file_name);
     return retval;

@@ -54,6 +54,14 @@
             string ExportCallback="Export";
 
             /**
+             * Function to be called on the service to merge
+             * two backups from the service.
+             *
+             * @version 1.0
+             */
+            string MergeCallback="Merge";
+
+            /**
              * Latest import status.
              * Status is used to trigger auto-import after Upgrade.
              * @version 1.0

@@ -104,6 +104,9 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const func_name,
                                  amxc_var_t* args,
                                  amxc_var_t* ret);
+int __wrap_amxp_subproc_start_wait(amxp_subproc_t* subproc, int timeout_msec, char** cmd);
+int __wrap_amxp_subproc_vstart_wait(amxp_subproc_t* subproc, int timeout_msec, char** cmd);
+int __wrap_amxp_subproc_get_exitstatus(amxp_subproc_t* subproc);
 int __wrap_amxo_parser_save_object(amxo_parser_t* pctx,
                                    const char* filename,
                                    amxd_object_t* object,

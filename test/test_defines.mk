@@ -33,7 +33,10 @@ MOCK_WRAP =  amxm_execute_function \
 			 archive_write_header archive_read_data_into_fd \
 			 amxb_be_who_has \
 			 amxb_set \
-			 pcm_tar_create pcm_tar_extract
+			 pcm_tar_create pcm_tar_extract \
+			 amxp_subproc_start_wait \
+			 amxp_subproc_vstart_wait \
+			 amxp_subproc_get_exitstatus
 
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

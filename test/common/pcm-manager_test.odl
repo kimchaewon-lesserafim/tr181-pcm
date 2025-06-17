@@ -26,6 +26,6 @@ include "../../odl/PersistentConfiguration-definition.odl";
 
         htable ExportTest();
         void ImportTest(%in %mandatory %strict htable content);
-
+        htable MergeTest(%in %mandatory htable internal, %in %mandatory htable external, %out htable data);
     }
 }
