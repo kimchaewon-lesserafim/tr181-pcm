@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.20.4 - 2025-06-23(13:47:31 +0000)
+
+### Other
+
+- [TR-069][Upload][1 Vendor Configuration File] - No TransferComplete sent after Upload
+- [PRPL_SAFRAN][Backup&Restore] - Upload does not work, FaultCode=9002
+
 ## Release v0.20.3 - 2025-05-23(15:06:17 +0000)
 
 ### Other

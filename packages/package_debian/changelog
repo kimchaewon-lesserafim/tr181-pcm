@@ -1,3 +1,10 @@
+pcm-manager (0.20.4) unstable; urgency=medium
+
+  * [TR-069][Upload][1 Vendor Configuration File] - No TransferComplete sent after Upload
+  * [PRPL_SAFRAN][Backup&Restore] - Upload does not work, FaultCode=9002
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 23 Jun 2025 13:47:32 +0000
+
 pcm-manager (0.20.3) unstable; urgency=medium
 
   * [Plugin shutdown] Plugins Accessing Already-Stopped Dependencies
