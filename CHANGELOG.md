@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.0 - 2025-06-30(08:54:52 +0000)
+
+### Other
+
+- - [PCM] Restore of backup file keeps current values in data model
+
 ## Release v0.20.4 - 2025-06-23(13:47:31 +0000)
 
 ### Other
