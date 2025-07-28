@@ -1,3 +1,9 @@
+pcm-manager (1.0.1) unstable; urgency=medium
+
+  * - Backup/restore: Restoring the backup file failed
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 28 Jul 2025 12:33:08 +0000
+
 pcm-manager (1.0.0) unstable; urgency=medium
 
   * - [PCM] Restore of backup file keeps current values in data model
