@@ -1,3 +1,9 @@
+pcm-manager (1.0.2) unstable; urgency=medium
+
+  * - Backup/restore: Restoring the backup file failed
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 11 Aug 2025 13:35:08 +0000
+
 pcm-manager (1.0.1) unstable; urgency=medium
 
   * - Backup/restore: Restoring the backup file failed
