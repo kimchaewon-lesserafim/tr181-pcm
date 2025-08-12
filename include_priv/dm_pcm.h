@@ -105,6 +105,12 @@ typedef enum {
 
 #define pcm_mod_max    (pcm_filetype_xml + 1)      /* Last pcm_filetype_t plus one */
 #define STR_EMPTY(x) (x) == NULL || (x)[0] == '\0'
+#define FREE(X) do { \
+        if(X != NULL) { \
+            free(X); \
+            X = NULL; \
+        } \
+}while(0);
 
 const char* pcm_root_object(void);
 amxd_dm_t* PRIVATE pcm_get_dm(void);

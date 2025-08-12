@@ -78,6 +78,7 @@
 #define ARGS_ARRAY_SIZE MAX_CMD_ARGS + 2              // +1 (command) + 1 NULL termination = +2
 #define AMXP_TIMEOUT 5000
 #define MAX_BUFFER_SIZE 256
+#define RESTORE_OCCURRED "/cfg/restore_occurred"
 
 static amxd_status_t pcm_fill_object_parameters(const char* mode, amxd_trans_t* trans, const amxc_var_t* parameters) {
     amxd_status_t rc = amxd_status_unknown_error;
@@ -179,7 +180,7 @@ static bool pcm_should_restore(const char* name) {
     }
 
 exit:
-    free(import_status);
+    FREE(import_status);
     return import_on_register;
 }
 
@@ -339,6 +340,49 @@ static int pcm_restore_next_boot(void) {
 exit:
     amxp_subproc_delete(&proc);
     return status;
+}
+
+static void update_restore_status(const char* action_status) {
+    amxd_object_t* pcm = amxd_dm_findf(pcm_get_dm(), "%s.", pcm_root_object());
+    amxd_object_t* services = amxd_dm_findf(pcm_get_dm(), "%s.Service.", pcm_root_object());
+    const char* restore_status = NULL;
+    bool restore_occurred = file_exist(RESTORE_OCCURRED);
+    bool import_action = false;
+    char* prev_restore_status = NULL;
+    uint16_t failed_func = 0;
+    uint16_t executed_func = 0;
+
+    when_null(action_status, exit);
+    when_null(pcm, exit);
+    when_null(services, exit);
+
+    import_action = (strcmp(action_status, "ImportStatus") == 0);
+
+    when_false(import_action, exit);
+    when_false(restore_occurred, exit);
+
+    prev_restore_status = amxd_object_get_cstring_t(pcm, "RestoreStatus", NULL);
+    when_null(prev_restore_status, exit);
+
+    amxd_object_for_each(instance, it, services) {
+        amxd_object_t* service = amxc_container_of(it, amxd_object_t, it);
+        char* status = amxd_object_get_cstring_t(service, "ImportStatus", NULL);
+        if(strcmp(status, "Error") == 0) {
+            failed_func++;
+        }
+        executed_func++;
+        FREE(status);
+    }
+
+    restore_status = (failed_func == 0)? "Success": ((failed_func < executed_func)? "PartialSuccess": "Error");
+
+    if(strcmp(restore_status, prev_restore_status) != 0) {
+        set_state_of("RestoreStatus", restore_status);
+    }
+
+exit:
+    FREE(prev_restore_status);
+    return;
 }
 
 
@@ -613,6 +657,8 @@ amxd_status_t _SetActionStatus(amxd_object_t* object,
     }
 
     rc = pcm_mark_service_action(service_name, action_status, state);
+    when_failed(rc, exit);
+    update_restore_status(action_status);
 
 exit:
     return rc;
