@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.3 - 2025-08-13(10:58:26 +0000)
+
+### Other
+
+- - [Backup/Restore] Update the RestoreStatus after Restore with backup file
+
 ## Release v1.0.2 - 2025-08-11(13:35:08 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+pcm-manager (1.0.3) unstable; urgency=medium
+
+  * - [Backup/Restore] Update the RestoreStatus after Restore with backup file
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 13 Aug 2025 10:58:26 +0000
+
 pcm-manager (1.0.2) unstable; urgency=medium
 
   * - Backup/restore: Restoring the backup file failed
